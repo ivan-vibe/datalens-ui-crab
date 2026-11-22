@@ -196,19 +196,21 @@ class ChartsDataProvider implements DataProvider<ChartsProps, ChartsData, Cancel
             return;
         }
 
-        const engineLogs: Logs = JSON.parse(logs, (_: string, value: string) => {
-            if (value === '__ee_special_value__NaN') {
-                return NaN;
-            }
-            if (value === '__ee_special_value__Infinity') {
-                return Infinity;
-            }
-            if (value === '__ee_special_value__-Infinity') {
-                return -Infinity;
-            }
+        const engineLogs: Logs = logs.includes('__ee_special_value__')
+            ? JSON.parse(logs, (_: string, value: string) => {
+                  if (value === '__ee_special_value__NaN') {
+                      return NaN;
+                  }
+                  if (value === '__ee_special_value__Infinity') {
+                      return Infinity;
+                  }
+                  if (value === '__ee_special_value__-Infinity') {
+                      return -Infinity;
+                  }
 
-            return value;
-        });
+                  return value;
+              })
+            : JSON.parse(logs);
 
         Object.entries<LogItem[][] | undefined>(engineLogs).forEach(([key, value]) => {
             /* eslint-disable no-console */
@@ -911,11 +913,25 @@ class ChartsDataProvider implements DataProvider<ChartsProps, ChartsData, Cancel
         return `${endpoint}|${stableHeaders.join('|')}`;
     }
 
+    private runTraceEnabled: boolean | null = null;
+
+    private isRunTraceEnabled(): boolean {
+        if (typeof window === 'undefined') {
+            return false;
+        }
+        if (this.runTraceEnabled === null) {
+            try {
+                this.runTraceEnabled =
+                    window.localStorage.getItem('dl-run-trace') === '1';
+            } catch (error) {
+                this.runTraceEnabled = false;
+            }
+        }
+        return this.runTraceEnabled;
+    }
+
     private runTrace(event: string, data: Record<string, unknown> = {}) {
-        if (
-            typeof window === 'undefined' ||
-            window.localStorage.getItem('dl-run-trace') !== '1'
-        ) {
+        if (!this.isRunTraceEnabled()) {
             return;
         }
         const target = window as Window & {__DL_RUN_TRACE?: Array<Record<string, unknown>>};
@@ -927,10 +943,7 @@ class ChartsDataProvider implements DataProvider<ChartsProps, ChartsData, Cancel
     }
 
     private tracePaint(kind: string, index: number) {
-        if (
-            typeof window === 'undefined' ||
-            window.localStorage.getItem('dl-run-trace') !== '1'
-        ) {
+        if (!this.isRunTraceEnabled()) {
             return;
         }
         requestAnimationFrame(() => this.runTrace(kind, {index}));

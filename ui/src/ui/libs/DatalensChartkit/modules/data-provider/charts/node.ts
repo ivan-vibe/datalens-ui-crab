@@ -20,6 +20,7 @@ import {
     QL_CHART_NODE,
     SHARED_URL_OPTIONS,
     WIZARD_CHART_NODE,
+    WRAPPED_FN_KEY,
     WRAPPED_MARKDOWN_KEY,
     WRAPPED_MARKUP_KEY,
     isMarkupItem,
@@ -143,14 +144,24 @@ async function processNode<T extends CurrentResponse, R extends Widget | Control
             const parsedConfig = JSON.parse(loaded.config);
             const enableJsAndHtml = get(parsedConfig, 'enableJsAndHtml', true);
 
-            let jsonParse = JSON.parse;
-            if (!isWizardOrQl && !noJsonFn && enableJsAndHtml) {
-                jsonParse = JSONfn.parse;
-            }
+            // JSONfn.parse is an eval-like parser: only use it when the payload
+            // actually contains wrapped functions. Most charts are plain JSON.
+            const configHasWrappedFn = loaded.config.includes(`"${WRAPPED_FN_KEY}"`);
+            const libraryHasWrappedFn = loaded.highchartsConfig.includes(
+                `"${WRAPPED_FN_KEY}"`,
+            );
+            const parseConfigWithFn =
+                !isWizardOrQl && !noJsonFn && enableJsAndHtml && configHasWrappedFn;
 
             result.data = loaded.data;
-            result.config = jsonParse(loaded.config);
-            result.libraryConfig = jsonParse(loaded.highchartsConfig);
+            result.config = parseConfigWithFn ? JSONfn.parse(loaded.config) : parsedConfig;
+            result.libraryConfig =
+                !isWizardOrQl &&
+                !noJsonFn &&
+                enableJsAndHtml &&
+                libraryHasWrappedFn
+                    ? JSONfn.parse(loaded.highchartsConfig)
+                    : JSON.parse(loaded.highchartsConfig);
 
             if (shouldShowSafeChartInfo(params)) {
                 result.safeChartInfo = getSafeChartWarnings(
@@ -159,10 +170,17 @@ async function processNode<T extends CurrentResponse, R extends Widget | Control
                 );
             }
 
+            // Wizard/QL charts are built by the server from a typed config and
+            // cannot carry wrapped JS functions unless the type is explicitly
+            // marked unsafe. Skip three full payload walks for the common case.
+            const canContainWrappedFunctions =
+                !isWizardOrQl || isPotentiallyUnsafeChart(loadedType);
+
             if (
-                shouldUseUISandbox(result.config) ||
-                shouldUseUISandbox(result.libraryConfig) ||
-                shouldUseUISandbox(result.data)
+                canContainWrappedFunctions &&
+                (shouldUseUISandbox(result.config) ||
+                    shouldUseUISandbox(result.libraryConfig) ||
+                    shouldUseUISandbox(result.data))
             ) {
                 const uiSandbox = await getUISandbox();
                 const uiSandboxOptions: UiSandboxRuntimeOptions = {};
