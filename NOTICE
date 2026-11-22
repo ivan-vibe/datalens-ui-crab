@@ -14,9 +14,10 @@ Upstream version used as the base image:
   ghcr.io/datalens-tech/datalens-ui:0.3831.0
   digest sha256:5c720832463cc54c43307a9aeafb8f881fb54facc548edac35efb8ccfe327b0f
 
-This repository distributes a modified build of the DataLens UI (a
-"distribution", not the upstream source tree). Modifications made by the
-fork maintainers include:
+This repository contains the complete source tree of the modified DataLens
+UI (upstream `0.3831.0` plus fork changes) under `ui/`, and distributes a
+built `dist/` produced from it. Modifications made by the fork maintainers
+include:
 
   - Theme Studio: theme model, editor, Gravity UI theme importer/exporter,
     preview, gallery, per-user theme assignment, applier at UI startup;

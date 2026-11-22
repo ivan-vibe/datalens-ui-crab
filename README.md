@@ -9,9 +9,9 @@
 `/api/run/batch/stream` на нативный монолит на хосте `:8099`, а всё остальное — в
 node-сервер UI на `:3030`.
 
-> Это **распространение (distribution) собранного UI**, а не полный исходный код
-> DataLens. Исходники форка в репозиторий не входят — см.
-> [PUBLISH.md](PUBLISH.md), раздел «Статус исходников».
+> Исходники форка лежат в [`ui/`](ui/) — полное дерево upstream + изменения форка,
+> без `node_modules`/`dist`. Собирается командой `./scripts/build-ui.sh`; подробности
+> и список изменённых файлов — в [`ui/FORK.md`](ui/FORK.md).
 
 ## Что добавлено по сравнению с upstream
 
@@ -48,7 +48,9 @@ node-сервер UI на `:3030`.
 ├── docker/entrypoint.sh       seed themes.json + проверка dist
 ├── theme-data.example/        стартовое состояние themes.json
 ├── theme-data/                локальный bind-каталог (опционально, см. ниже)
+├── ui/                        полные исходники UI (upstream + форк), см. ui/FORK.md
 ├── scripts/fetch-dist.sh      скачать релизный dist.tar.gz в dist/
+├── scripts/build-ui.sh        собрать UI из ui/ и обновить dist/
 ├── scripts/release-dist.sh    собрать и опубликовать релизный артефакт
 ├── .github/workflows/         сборка OCI-образа в GHCR
 └── dist/                      сюда распаковывается сборка (в git не попадает)
@@ -58,7 +60,7 @@ node-сервер UI на `:3030`.
 
 - Docker Engine 24+ и Docker Compose v2.24+ (нужны `env_file.required` и `!override`).
 - Собранный UI в `dist/` — скачивается из GitHub Release (см. ниже) или собирается
-  из исходников.
+  из исходников в `ui/` (`./scripts/build-ui.sh`, нужны Node 22 и pnpm 10.17.1).
 - Запущенный бэкенд DataLens: Rust-монолит на хосте `:8099` и auth на `:8097`
   (или свои адреса в `.env`).
 - Свободный порт `8094`.
@@ -168,6 +170,22 @@ docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
 HTTP `:8094` при этом продолжает работать. В продакшене TLS обычно terminates
 вышестоящий прокси, и этот override не нужен.
 
+## Сборка из исходников
+
+Исходники — в [`ui/`](ui/): upstream DataLens UI `0.3831.0` плюс изменения форка
+(Theme Studio, batch/streaming, prefetch). Это не патч к чужому checkout, а
+самостоятельное дерево.
+
+```bash
+./scripts/build-ui.sh              # ui/dist -> dist/, без source maps
+./scripts/build-ui.sh --keep-maps  # оставить source maps
+docker compose up -d --build
+```
+
+Требования: Node.js 22 и pnpm 10.17.1 (`npm i -g pnpm@10.17.1`; скрипт умеет `npx pnpm@10.17.1`). Полный список
+изменённых файлов, базовая upstream-ревизия и детали сборки — в
+[`ui/FORK.md`](ui/FORK.md).
+
 ## Как это работает
 
 ```
@@ -262,16 +280,14 @@ docker build \
 
 ### Вариант C. Из исходников форка
 
-Исходники в этот репозиторий не входят. Если у вас есть патч-сет форка
-(см. [PUBLISH.md](PUBLISH.md)), сборка повторяет текущий стенд:
+Исходники уже в репозитории — папка [`ui/`](ui/). Сборка повторяет текущий стенд:
 
 ```bash
 # Node 22, pnpm 10.17.1
-cd /path/to/datalens-ui-src
-pnpm install --frozen-lockfile
-pnpm run build                 # i18n:prepare + app-builder build
-rm -rf /path/to/ui-theme-fork/dist/*
-cp -R dist/. /path/to/ui-theme-fork/dist/
+./scripts/build-ui.sh          # pnpm install + build, затем ui/dist -> dist/
+# или вручную:
+cd ui && pnpm install --frozen-lockfile && pnpm run build
+rsync -a --exclude '*.map' ui/dist/ dist/
 ```
 
 Текущая сборка (эталон стенда): `public/build/js/dl-main.380f1b91.js`,

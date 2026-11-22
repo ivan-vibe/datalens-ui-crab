@@ -23,3 +23,10 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
+
+# Vendored UI source: build outputs and deps are never committed.
+/ui/node_modules/
+/ui/dist/
+/ui/.swc/
+/ui/wasm/chart-kernel/target/
+/ui/wasm/chart-kernel/chart-kernel.wasm

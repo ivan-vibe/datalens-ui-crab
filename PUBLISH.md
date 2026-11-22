@@ -6,42 +6,22 @@ Staging-дерево: `/Users/ivan/datalens2026/publish/ui-theme-fork`. Ниже
 первый публичный коммит и что ещё предстоит закрыть перед объявлением репозитория
 production-ready.
 
-## 1. Статус исходников — это distribution, не source
+## 1. Статус исходников — source + distribution
 
-Исходники форка **не входят** в этот репозиторий.
+Исходники форка **входят** в репозиторий, папка [`ui/`](ui/):
 
-- Локальный снапшот существует: `/Users/ivan/datalens2026/research/datalens-ui-src`.
-- Но это не отдельный git-репозиторий с историей upstream: `git rev-parse` из него
-  разрешается в монорепо `/Users/ivan/datalens2026`; remote отсутствует, а файлы
-  форка (`src/ui/units/service-settings/components/ThemeSettings/*`,
-  `src/server/controllers/themes.ts`) не отслеживаются (`git ls-files` пуст).
-- Готового патч-сета (`*.patch` / `git format-patch`) в workspace нет.
-- В `research/datalens-ui-src` есть `dist/` и `node_modules/`, то есть это рабочая
-  копия, а не чистый upstream + патчи.
+- это полное дерево upstream `datalens-tech/datalens-ui` `0.3831.0`
+  (ревизия `7c06cd198a47ca3b2b18159ca790d6c0e3e0c14e`) плюс изменения форка;
+- `node_modules/`, `dist/`, `.swc/`, `secrets/` и локальный `.npmrc` не коммитятся;
+- сборка: `./scripts/build-ui.sh` (Node 22, pnpm 10.17.1), результат — `dist/`;
+- список изменённых файлов и происхождение снимка — [`ui/FORK.md`](ui/FORK.md).
 
-Следствие: **публиковать этот репозиторий можно только как distribution собранного
-UI**, с явной пометкой «source not included» (она уже есть в README и NOTICE).
-Публикация только `dist` возможна, но выдавать её за исходники нельзя.
+Патч-сет больше не нужен: дерево в `ui/` собирается как есть. Ограничение:
+истории git upstream в снимке нет, поэтому базовая версия/ревизия зафиксированы
+в `ui/FORK.md`, `Dockerfile` и `NOTICE`.
 
-Чтобы опубликовать именно source, до публикации нужно:
-
-1. Взять чистый upstream `datalens-tech/datalens-ui` на ревизию из OCI-лейбла
-   базового образа: `7c06cd198a47ca3b2b18159ca790d6c0e3e0c14e`
-   (лейбл `org.opencontainers.image.revision`).
-2. Перенести только файлы форка (Theme Studio, `themes.ts`, `routes.ts`,
-   `dl-main.tsx`, `AppearanceSettings`, `UsersList`, i18n, стили) и изменения
-   streaming-клиента.
-3. Сгенерировать патч:
-   ```bash
-   git clone https://github.com/datalens-tech/datalens-ui.git /tmp/dl-ui-upstream
-   git -C /tmp/dl-ui-upstream checkout 7c06cd198a47ca3b2b18159ca790d6c0e3e0c14e
-   # overlaying fork files into /tmp/dl-ui-upstream ...
-   git -C /tmp/dl-ui-upstream add -A
-   git -C /tmp/dl-ui-upstream diff --cached --binary > theme-fork.patch
-   ```
-4. Проверить, что в патч не попали изменения монорепо (Rust, nginx, deploy).
-5. Добавить в этот репозиторий `patches/theme-fork.patch` и инструкцию сборки,
-   после чего можно снять формулировку «distribution only».
+`dist/` по-прежнему распространяется как release asset / OCI image и в git не
+коммитится: ~102 MB статики (из них ~78 MB source maps), без maps — ~29 MB.
 
 ## 2. Имена репозитория
 
