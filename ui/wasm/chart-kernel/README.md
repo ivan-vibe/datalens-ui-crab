@@ -8,33 +8,31 @@
 
 | Экспорт | Назначение |
 | --- | --- |
-| `scan_ndjson(ptr, len, out, cap) -> n` | находит строки NDJSON и поля `index`/`status` без `JSON.parse`; пишет 4 `u32` на событие |
+| `scan_ndjson(ptr, len, out, cap) -> n` | находит строки и поля `index`/`status`/`body` без `JSON.parse`; пишет 6 `u32` на событие |
 | `series_stats(ptr, len, out) -> 1` | `min`, `max`, `sum` по `f64[]` |
 
 ## Сборка и бенчмарк
 
 ```bash
 ./build.sh          # cargo build --target wasm32-unknown-unknown --release
-node bench.mjs 21 5869
+node bench2.mjs 21 5869
 ```
 
-Пример результата на Apple M4 / Node 22 (3.08 МБ NDJSON):
+Результат на Apple M4 / Node 22 (3.08 МБ NDJSON, 21 событие):
 
 ```
-JSON.parse all lines : 13.74 ms
-JS metadata scan     :  0.36 ms
-WASM envelope scan   :  0.04 ms   (8x быстрее JS-скана, 0.3 мс абсолютной экономии)
+current: decode + split + JSON.parse(line)      13.5 ms
+JS metadata scan                                 0.36 ms
+WASM scan, buffer preloaded                       4.9 ms
+WASM scan + JSON.parse(body only)                18.3 ms
 ```
 
 ## Вывод
 
-Модуль **не подключён к бандлу** и не является рекомендацией «срочно внедрить WASM».
-На текущих объёмах (21 чарт, 0.5–3 МБ на дашборд) выигрыш ниже шума, а тела ответов
-всё равно разбирает нативный `JSON.parse`. Модуль оставлен как воспроизводимый
-эксперимент и заготовка для:
-
-* zstd-декодера для браузеров без нативного `DecompressionStream('zstd')`;
-* байтового line-splitter для стрима, если число событий вырастет на порядок.
-
-Если добавляете новое ядро, сначала измерьте его против JS на реальном payload и
-запишите цифры сюда.
+Сканер быстрее полного `JSON.parse` в 2.8 раза, но **end-to-end медленнее**:
+тело всё равно нужно разобрать нативным `JSON.parse`, а копирование в wasm-память
+и отдельный `TextDecoder.decode()` на каждое тело съедают выигрыш. Модуль не
+подключён к бандлу. Он полезен только как заготовка под zstd-декодер (если в
+браузере нет нативного `DecompressionStream('zstd')`) или под байтовый
+line-splitter для очень больших потоков; подробный разбор — в
+[`../../../PERF.md`](../../../PERF.md).
