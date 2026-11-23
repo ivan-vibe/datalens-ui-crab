@@ -71,10 +71,13 @@ export const BackgroundTable = React.memo<Props>((props: Props) => {
 
     React.useEffect(() => {
         // On initial mount, the Portal may not be ready yet, so we need to
-        // schedule measurement after the next frame to ensure DOM is available
-        requestAnimationFrame(() => {
-            setMinSizes();
+        // schedule measurement after the next frame to ensure DOM is available.
+        // Cancel the previous frame when data changes again within one frame:
+        // measuring twice would only force an extra layout pass.
+        const frame = requestAnimationFrame(() => {
+            void setMinSizes();
         });
+        return () => cancelAnimationFrame(frame);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.data]);
 
