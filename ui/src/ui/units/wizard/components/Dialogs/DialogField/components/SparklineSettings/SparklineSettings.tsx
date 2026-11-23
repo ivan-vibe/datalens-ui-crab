@@ -440,6 +440,22 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         />
                     ) : null}
                     <DialogFieldRow
+                        title="Максимум точек"
+                        setting={
+                            <TextInput
+                                value={String(state.maxPoints ?? 0)}
+                                onUpdate={(value) => {
+                                    const count = Number(value);
+                                    if (Number.isFinite(count)) {
+                                        onUpdate({maxPoints: Math.max(0, Math.round(count))});
+                                    }
+                                }}
+                                placeholder="0 — без ограничения"
+                                size="m"
+                            />
+                        }
+                    />
+                    <DialogFieldRow
                         title="Итог в подсказке"
                         setting={
                             <Select

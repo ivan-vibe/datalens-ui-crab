@@ -22,13 +22,29 @@ const normalize = (values: number[]): number[] => {
 
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
-const formatPeriod = (value?: string): string => {
+const formatPeriod = (value?: string, pattern?: string): string => {
     if (!value) {
         return '';
     }
-    const [year, month] = value.split('T')[0].split('-');
+    const [datePart, timePart = '00:00:00'] = value.split('T');
+    const [year, month, day] = datePart.split('-');
+    if (pattern) {
+        const time = timePart.split('.')[0];
+        const [hh = '00', mm = '00', ss = '00'] = time.split(':');
+        let text = pattern
+            .replace(/DD/g, day)
+            .replace(/MM/g, month)
+            .replace(/YYYY/g, year)
+            .replace(/HH/g, hh)
+            .replace(/mm/g, mm)
+            .replace(/ss/g, ss);
+        if (!/HH/.test(pattern)) {
+            text = `${day}.${month}.${year}`;
+        }
+        return text;
+    }
     const index = Number(month) - 1;
-    return MONTHS[index] ? `${MONTHS[index]} ${year}` : value.slice(0, 10);
+    return MONTHS[index] ? `${MONTHS[index]} ${year}` : datePart;
 };
 
 const formatValue = (
@@ -343,7 +359,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                       >
                           <style>{'@keyframes sparkFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}'}</style>
                           <div style={{fontWeight: 600, marginBottom: 8, fontSize: 13}}>
-                              {formatPeriod(dates[hover.index])}
+                              {formatPeriod(dates[hover.index], column.dateFormat)}
                           </div>
                           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                               <span style={{width: 9, height: 9, borderRadius: 2, background: column.layer1Color ?? colors[0]}} />

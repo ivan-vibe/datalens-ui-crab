@@ -148,6 +148,8 @@ export type SparklineViewOptions = {
     granularityTitle?: string;
     secondaryDateTitle?: string;
     totalMode?: 'none' | 'sum' | 'avg';
+    dateFormat?: string;
+    maxPoints?: number;
     sortGuid?: string;
     sortDirection?: 'asc' | 'desc';
     formatting?: {
