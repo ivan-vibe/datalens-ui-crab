@@ -347,7 +347,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                           </div>
                           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                               <span style={{width: 9, height: 9, borderRadius: 2, background: column.layer1Color ?? colors[0]}} />
-                              <span style={{flex: 1, opacity: 0.9}}>{column.name ?? 'Значение'}</span>
+                              <span style={{flex: 1, opacity: 0.9}}>{column.name ?? 'Значение'}{column.granularityTitle ? ` · ${column.granularityTitle}` : ''}</span>
                               <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
                                   {formatValue(points[hover.index], column.formatting)}
                               </span>
@@ -355,18 +355,22 @@ export const SparklineCell = (props: SparklineCellProps) => {
                           {secondary.length ? (
                               <div style={{display: 'flex', alignItems: 'center', gap: 8, marginTop: 6}}>
                                   <span style={{width: 9, height: 9, borderRadius: 2, background: column.layer2Color ?? colors[1]}} />
-                                  <span style={{flex: 1, opacity: 0.9}}>{column.secondaryTitle ?? 'Столбец 2'}</span>
+                                  <span style={{flex: 1, opacity: 0.9}}>{column.secondaryTitle ?? 'Столбец 2'}{(column.secondaryDateTitle ?? column.granularityTitle) ? ` · ${column.secondaryDateTitle ?? column.granularityTitle}` : ''}</span>
                                   <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
                                       {formatValue(secondary[hover.index], column.formatting)}
                                   </span>
                               </div>
                           ) : null}
-                          {secondary.length ? (
+                          {secondary.length && (column.totalMode ?? 'none') !== 'none' ? (
                               <div style={{display: 'flex', gap: 8, marginTop: 8, paddingTop: 8, borderTop: '1px solid #3a3f45', opacity: 0.85}}>
-                                  <span style={{flex: 1}}>Сумма</span>
+                                  <span style={{flex: 1}}>
+                                      {(column.totalMode ?? 'none') === 'avg' ? 'Среднее' : 'Сумма'}
+                                  </span>
                                   <span style={{fontVariantNumeric: 'tabular-nums'}}>
                                       {formatValue(
-                                          (points[hover.index] ?? 0) + (secondary[hover.index] ?? 0),
+                                          (column.totalMode ?? 'none') === 'avg'
+                                              ? ((points[hover.index] ?? 0) + (secondary[hover.index] ?? 0)) / 2
+                                              : (points[hover.index] ?? 0) + (secondary[hover.index] ?? 0),
                                           column.formatting,
                                       )}
                                   </span>

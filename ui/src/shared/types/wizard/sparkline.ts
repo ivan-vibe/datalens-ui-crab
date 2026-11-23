@@ -26,6 +26,9 @@ export interface TableSparklineSettings {
     secondaryGuid?: string;
     secondaryTitle?: string;
     secondaryDateGuid?: string;
+    granularityTitle?: string;
+    secondaryDateTitle?: string;
+    totalMode?: 'none' | 'sum' | 'avg';
     sortGuid?: string;
     sortDirection?: 'asc' | 'desc';
     /** `top` draws the secondary measure as the line over the bars. */

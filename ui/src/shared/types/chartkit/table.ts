@@ -145,6 +145,9 @@ export type SparklineViewOptions = {
     name?: string;
     secondaryTitle?: string;
     secondaryDateGuid?: string;
+    granularityTitle?: string;
+    secondaryDateTitle?: string;
+    totalMode?: 'none' | 'sum' | 'avg';
     sortGuid?: string;
     sortDirection?: 'asc' | 'desc';
     formatting?: {

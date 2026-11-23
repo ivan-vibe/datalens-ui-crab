@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {Select, Switch} from '@gravity-ui/uikit';
+import {Select, Switch, TextInput} from '@gravity-ui/uikit';
 import block from 'bem-cn-lite';
 import type {SparklineKind, TableSparklineSettings} from 'shared';
 
@@ -42,12 +42,6 @@ const LAYER_COLORS = [
     {value: '#E9A13B', content: 'Оранжевый'},
     {value: '#7BD88F', content: 'Зелёный'},
     {value: '#B794F6', content: 'Фиолетовый'},
-];
-
-const WAFFLE_OPTIONS = [
-    {value: '25', content: '25 точек'},
-    {value: '50', content: '50 точек'},
-    {value: '100', content: '100 точек'},
 ];
 
 const PALETTES: {id: string; title: string; colors: string[]}[] = [
@@ -264,7 +258,15 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                     value={state.dateGuid ? [state.dateGuid] : []}
                                     options={dateOptions}
                                     placeholder="Поле-дата"
-                                    onUpdate={(value) => onUpdate({dateGuid: value[0]})}
+                                    onUpdate={(value) => {
+                                        const field = availableDates.find(
+                                            (item) => item.guid === value[0],
+                                        );
+                                        onUpdate({
+                                            dateGuid: value[0],
+                                            granularityTitle: field?.title,
+                                        });
+                                    }}
                                     width="max"
                                 />
                             }
@@ -365,9 +367,15 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                         }
                                         options={dateOptions}
                                         placeholder="Как у слоя 1"
-                                        onUpdate={(value) =>
-                                            onUpdate({secondaryDateGuid: value[0]})
-                                        }
+                                        onUpdate={(value) => {
+                                            const field = availableDates.find(
+                                                (item) => item.guid === value[0],
+                                            );
+                                            onUpdate({
+                                                secondaryDateGuid: value[0],
+                                                secondaryDateTitle: field?.title,
+                                            });
+                                        }}
                                         width="max"
                                     />
                                 }
@@ -417,17 +425,38 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         <DialogFieldRow
                             title="Точек"
                             setting={
-                                <Select
-                                    value={[String(state.wafflePoints ?? 50)]}
-                                    options={WAFFLE_OPTIONS}
-                                    onUpdate={(value) =>
-                                        onUpdate({wafflePoints: Number(value[0])})
-                                    }
-                                    width="max"
+                                <TextInput
+                                    value={String(state.wafflePoints ?? 50)}
+                                    onUpdate={(value) => {
+                                        const count = Number(value);
+                                        if (Number.isFinite(count)) {
+                                            onUpdate({
+                                                wafflePoints: Math.max(1, Math.min(400, Math.round(count))),
+                                            });
+                                        }
+                                    }}
+                                    size="m"
                                 />
                             }
                         />
                     ) : null}
+                    <DialogFieldRow
+                        title="Итог в подсказке"
+                        setting={
+                            <Select
+                                value={[state.totalMode ?? 'none']}
+                                options={[
+                                    {value: 'none', content: 'Не показывать'},
+                                    {value: 'sum', content: 'Сумма'},
+                                    {value: 'avg', content: 'Среднее'},
+                                ]}
+                                onUpdate={(value) =>
+                                    onUpdate({totalMode: value[0] as 'none' | 'sum' | 'avg'})
+                                }
+                                width="max"
+                            />
+                        }
+                    />
                     <DialogFieldRow
                         title="Подсказки при наведении"
                         setting={
