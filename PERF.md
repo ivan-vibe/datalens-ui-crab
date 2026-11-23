@@ -259,6 +259,38 @@ SIMD-сканер NDJSON и «ускорить JS-скан» в этот спи�
 scatter 96 мс, area 85 мс, table 384 мс. Цифры — на демо-чартах 17–41 КБ, поэтому
 это проверка отсутствия регрессий, а не замер выигрыша.
 
+## 5.2. Второй заход: i18n и тема (2026-11-23)
+
+CPU-профиль загрузки scatter-чарта до правок показывал **18.3% активного времени в
+`getKeyset`**: `@gravity-ui/i18n@1.8.0` на каждый перевод делает
+`Object.keys(languageData).length` и `Object.keys(keyset).length`, то есть обходит
+ключи всех кейсетов. Добавлен кэш переводов в `src/i18n/utils.ts`
+(`installTranslationCache`, ключ `lang|keyset|key|params`) и тот же кэш для
+отдельного инстанса ChartKit i18n. После пересборки `getKeyset` исчез из топа
+профиля; активных сэмплов 492–510 против 515, но сама i18n-работа больше не
+доминирует.
+
+Осторожно: кэш патчит приватный `_i18n` у `@gravity-ui/i18n`. Версия зафиксирована
+в `pnpm-lock.yaml`; при обновлении пакета проверить, что метод не переименован.
+
+Тема: `fetchThemeState` теперь дедуплицирует одновременные запросы, а
+`ThemeForkApplier` не ходит в `/api/themes` до аутентификации (`DL.USER_ID`).
+Было `401 + 200 + 200`, стало два `200` (две полные загрузки страницы), 401 ушёл.
+
+Что осталось в профиле после этого: React/Highcharts (`vendors.js`), DOM
+(`appendChild`, `getBoundingClientRect`) и рендер. Следующие кандидаты:
+
+1. **Highcharts для больших серий** — анимации/маркеры/boost, только с A/B по
+   скриншотам.
+2. **Layout**: `BackgroundTable` и `collectDimensions` вызывают
+   `getBoundingClientRect` на каждый рендер/ресайз; замерить и дебаунсить.
+3. **Nginx**: `Cache-Control: immutable` для `/build/*` (имена с хэшем), keepalive
+   к монолиту, `proxy_buffering` только для stream.
+4. **Editor-чарты**: `unwrapPossibleFunctions` создаёт `Promise.all` на каждый узел
+   и `processHtmlFields` делает ещё проход; объединить в один синхронный скан.
+5. **Сервер**: P0/P0b/P1 из `OPTIMIZATION-NEXT.md` — US-кэш и distinct-кэш дают
+   больше, чем остаток клиентской работы.
+
 ## 6. Порядок работ
 
 1. **P0:** убрать двойной `JSON.parse` конфига, объединить проверки sandbox/html

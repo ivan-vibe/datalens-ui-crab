@@ -1,4 +1,5 @@
 import {I18N} from '@gravity-ui/i18n';
+import {installTranslationCache} from 'i18n/utils';
 
 import en from './keysets/en.js';
 import ru from './keysets/ru.js';
@@ -12,6 +13,7 @@ i18nInstance.setLang(defaultLang);
 
 i18nInstance.registerKeysets('ru', ru);
 i18nInstance.registerKeysets('en', en);
+installTranslationCache(i18nInstance);
 
 const i18n = i18nInstance.i18n.bind(i18nInstance);
 

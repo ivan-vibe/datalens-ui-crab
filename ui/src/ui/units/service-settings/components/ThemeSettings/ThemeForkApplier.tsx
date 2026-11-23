@@ -20,6 +20,11 @@ export const ThemeForkApplier: React.FC = () => {
         let cancelled = false;
 
         const sync = async () => {
+            // Before authentication /api/themes returns 401; the cached theme is
+            // already applied above, so skip the pointless request.
+            if (!DL.USER_ID) {
+                return;
+            }
             try {
                 const state = await fetchThemeState();
                 if (!cancelled) {

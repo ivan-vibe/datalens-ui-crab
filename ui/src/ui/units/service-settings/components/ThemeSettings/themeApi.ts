@@ -49,7 +49,9 @@ function isApiAvailable(): boolean {
     return typeof window !== 'undefined';
 }
 
-export async function fetchThemeState(): Promise<ThemesState> {
+let themeStateRequest: Promise<ThemesState> | null = null;
+
+async function loadThemeState(): Promise<ThemesState> {
     if (isApiAvailable()) {
         try {
             const state = await request<ThemesState>(API_URL);
@@ -62,6 +64,16 @@ export async function fetchThemeState(): Promise<ThemesState> {
         }
     }
     return readLocalState();
+}
+
+export function fetchThemeState(): Promise<ThemesState> {
+    // Several widgets mount at once; one request is enough.
+    if (!themeStateRequest) {
+        themeStateRequest = loadThemeState().finally(() => {
+            themeStateRequest = null;
+        });
+    }
+    return themeStateRequest;
 }
 
 
