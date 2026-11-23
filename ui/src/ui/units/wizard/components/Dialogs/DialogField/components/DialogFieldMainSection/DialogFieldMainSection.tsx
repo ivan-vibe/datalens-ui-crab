@@ -274,7 +274,15 @@ export class DialogFieldMainSection extends React.Component<Props> {
             return null;
         }
 
-        const availableFieldTypes = dataType.casts || AVAILABLE_FIELD_TYPES;
+        // The cast list of a type does not include the type itself, so an array field
+        // switched to `string` had no way back ("Массив дробных чисел" disappeared from
+        // the list). Keep the original type in the options.
+        const availableFieldTypes = [
+            ...new Set([
+                item.initial_data_type || item.cast,
+                ...(dataType.casts || AVAILABLE_FIELD_TYPES),
+            ]),
+        ];
 
         const title = i18n(
             'wizard',
