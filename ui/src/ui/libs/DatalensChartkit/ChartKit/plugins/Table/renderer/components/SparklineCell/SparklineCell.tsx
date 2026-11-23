@@ -172,7 +172,6 @@ export const SparklineCell = (props: SparklineCellProps) => {
                     r={Math.max(3, barWidth / 2)}
                     fill="transparent"
                     onMouseEnter={(event) => setHover({x: event.clientX, y: event.clientY, index})}
-                    onMouseLeave={() => setHover(null)}
                 />,
             );
         });
@@ -202,8 +201,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                         r={layerKind === 'lollipop' ? 2.4 : 1.9}
                         fill={color}
                         onMouseEnter={(event) => setHover({x: event.clientX, y: event.clientY, index})}
-                        onMouseLeave={() => setHover(null)}
-                    />,
+                        />,
                 );
             });
         }

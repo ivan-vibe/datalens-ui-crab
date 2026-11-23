@@ -420,6 +420,37 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         }
                     />
                     <DialogFieldRow
+                        title="Сортировать по"
+                        setting={
+                            <Select
+                                value={state.sortGuid ? [state.sortGuid] : []}
+                                options={measures.map((field) => ({
+                                    value: field.guid,
+                                    content: field.title,
+                                }))}
+                                placeholder="Не сортировать"
+                                onUpdate={(value) => onUpdate({sortGuid: value[0]})}
+                                width="max"
+                            />
+                        }
+                    />
+                    <DialogFieldRow
+                        title="Направление"
+                        setting={
+                            <Select
+                                value={[state.sortDirection ?? 'desc']}
+                                options={[
+                                    {value: 'desc', content: 'По убыванию'},
+                                    {value: 'asc', content: 'По возрастанию'},
+                                ]}
+                                onUpdate={(value) =>
+                                    onUpdate({sortDirection: value[0] as 'asc' | 'desc'})
+                                }
+                                width="max"
+                            />
+                        }
+                    />
+                    <DialogFieldRow
                         title="Цвета"
                         setting={
                             <Select

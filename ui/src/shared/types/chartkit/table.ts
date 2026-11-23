@@ -144,6 +144,8 @@ export type SparklineViewOptions = {
     layer2Color?: string;
     name?: string;
     secondaryTitle?: string;
+    sortGuid?: string;
+    sortDirection?: 'asc' | 'desc';
     formatting?: {
         format?: 'number' | 'percent';
         precision?: number;
