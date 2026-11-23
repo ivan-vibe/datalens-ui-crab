@@ -20,6 +20,17 @@ const normalize = (values: number[]): number[] => {
     return values.map((value) => (max > 0 && Number.isFinite(value) ? Math.max(0, value) / max : 0));
 };
 
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+const formatPeriod = (value?: string): string => {
+    if (!value) {
+        return '';
+    }
+    const [year, month] = value.split('T')[0].split('-');
+    const index = Number(month) - 1;
+    return MONTHS[index] ? `${MONTHS[index]} ${year}` : value.slice(0, 10);
+};
+
 const formatValue = (
     value: number,
     formatting?: {format?: string; precision?: number; prefix?: string; postfix?: string; unit?: string | null},
@@ -31,12 +42,19 @@ const formatValue = (
     const isPercent = formatting?.format === 'percent';
     const number = isPercent ? value * 100 : value;
     const digits = Number.isFinite(precision) ? Math.max(0, Math.min(6, precision)) : 2;
-    const text = number.toLocaleString('ru-RU', {
+    const unit = formatting?.unit;
+    const scale: Record<string, {divider: number; suffix: string}> = {
+        k: {divider: 1e3, suffix: ' тыс.'},
+        m: {divider: 1e6, suffix: ' млн'},
+        b: {divider: 1e9, suffix: ' млрд'},
+        t: {divider: 1e12, suffix: ' трлн'},
+    };
+    const scaling = unit && scale[unit] ? scale[unit] : {divider: 1, suffix: ''};
+    const text = (number / scaling.divider).toLocaleString('ru-RU', {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
     });
-    const unit = formatting?.unit && formatting.unit !== 'auto' ? '' : '';
-    return `${formatting?.prefix ?? ''}${text}${isPercent ? '%' : ''}${formatting?.postfix ?? ''}${unit}`;
+    return `${formatting?.prefix ?? ''}${text}${scaling.suffix}${isPercent ? '%' : ''}${formatting?.postfix ?? ''}`;
 };
 
 const toPoints = (raw: unknown): number[] => {
@@ -287,7 +305,22 @@ export const SparklineCell = (props: SparklineCellProps) => {
 
     return (
         <div style={{position: 'relative', width, height}}>
-            <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img">
+            <svg
+                width={width}
+                height={height}
+                viewBox={`0 0 ${width} ${height}`}
+                role="img"
+                onMouseMove={(event) => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const offset = event.clientX - rect.left - PAD;
+                    const index = Math.max(
+                        0,
+                        Math.min(count - 1, Math.round(offset / (step || 1))),
+                    );
+                    setHover({x: event.clientX, y: event.clientY, index});
+                }}
+                onMouseLeave={() => setHover(null)}
+            >
                 {shapes}
             </svg>
             {tooltips && hover
@@ -295,43 +328,55 @@ export const SparklineCell = (props: SparklineCellProps) => {
                       <div
                           style={{
                               position: 'fixed',
-                              left: Math.min(hover.x + 12, window.innerWidth - 220),
-                              top: Math.max(hover.y - 20, 8),
+                              left: Math.min(hover.x + 14, window.innerWidth - 240),
+                              top: Math.max(hover.y - 24, 8),
                               zIndex: 100000,
-                              minWidth: 180,
-                              padding: '8px 10px',
-                              borderRadius: 6,
-                              background: 'rgba(24,26,30,0.97)',
+                              minWidth: 200,
+                              padding: '10px 12px',
+                              borderRadius: 10,
+                              background: 'rgba(28,30,35,0.98)',
                               border: '1px solid #3a3f45',
-                              boxShadow: '0 6px 18px rgba(0,0,0,0.45)',
+                              boxShadow: '0 10px 28px rgba(0,0,0,0.5)',
                               fontSize: 12,
                               color: '#fff',
                               pointerEvents: 'none',
+                              animation: 'sparkFade .12s ease-out',
                           }}
                       >
-                          <div style={{fontWeight: 600, marginBottom: 6}}>
-                              {dates[hover.index]?.slice(0, 10) ?? ''}
+                          <style>{'@keyframes sparkFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}'}</style>
+                          <div style={{fontWeight: 600, marginBottom: 8, fontSize: 13}}>
+                              {formatPeriod(dates[hover.index])}
                           </div>
-                          <div style={{display: 'flex', alignItems: 'center', gap: 6}}>
-                              <span style={{width: 8, height: 8, borderRadius: 2, background: column.layer1Color ?? colors[0]}} />
-                              <span style={{flex: 1}}>{column.name ?? 'Значение'}</span>
-                              <span style={{fontVariantNumeric: 'tabular-nums'}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                              <span style={{width: 9, height: 9, borderRadius: 2, background: column.layer1Color ?? colors[0]}} />
+                              <span style={{flex: 1, opacity: 0.9}}>{column.name ?? 'Значение'}</span>
+                              <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
                                   {formatValue(points[hover.index], column.formatting)}
                               </span>
                           </div>
                           {secondary.length ? (
-                              <div style={{display: 'flex', alignItems: 'center', gap: 6, marginTop: 4}}>
-                                  <span style={{width: 8, height: 8, borderRadius: 2, background: column.layer2Color ?? colors[1]}} />
-                                  <span style={{flex: 1}}>{column.secondaryTitle ?? 'Столбец 2'}</span>
-                                  <span style={{fontVariantNumeric: 'tabular-nums'}}>
+                              <div style={{display: 'flex', alignItems: 'center', gap: 8, marginTop: 6}}>
+                                  <span style={{width: 9, height: 9, borderRadius: 2, background: column.layer2Color ?? colors[1]}} />
+                                  <span style={{flex: 1, opacity: 0.9}}>{column.secondaryTitle ?? 'Столбец 2'}</span>
+                                  <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
                                       {formatValue(secondary[hover.index], column.formatting)}
+                                  </span>
+                              </div>
+                          ) : null}
+                          {secondary.length ? (
+                              <div style={{display: 'flex', gap: 8, marginTop: 8, paddingTop: 8, borderTop: '1px solid #3a3f45', opacity: 0.85}}>
+                                  <span style={{flex: 1}}>Сумма</span>
+                                  <span style={{fontVariantNumeric: 'tabular-nums'}}>
+                                      {formatValue(
+                                          (points[hover.index] ?? 0) + (secondary[hover.index] ?? 0),
+                                          column.formatting,
+                                      )}
                                   </span>
                               </div>
                           ) : null}
                       </div>,
                       document.body,
-                  )
-                : null}
+                  )                : null}
         </div>
     );
 };
