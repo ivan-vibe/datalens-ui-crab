@@ -701,6 +701,7 @@ class VisualizationItem extends React.Component<Props, State> {
                 visualization,
                 placeholderId: this.props.props.listId,
                 options: dataset && dataset.options,
+                datasetFields: (dataset && (dataset as any).fields) || [],
                 // @ts-ignore
                 availableLabelModes: visualization.availableLabelModes,
                 formattingEnabled: true,

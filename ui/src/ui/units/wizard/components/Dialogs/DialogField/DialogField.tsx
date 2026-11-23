@@ -89,6 +89,7 @@ type DialogFieldProps = {
     visualization: ClientChartsConfig['visualization'];
     placeholderId?: PlaceholderId;
     options?: DatasetOptions;
+    datasetFields?: TField[];
     formattingEnabled: boolean;
     markupTypeEnabled?: boolean;
     onCancel: () => void;
@@ -566,6 +567,17 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
                 <Dialog.Divider className={b('divider')} />
                 <SparklineSettings
                     state={sparklineSettings}
+                    dateFields={(this.props.datasetFields || [])
+                        .filter((field) => {
+                            const type = field.data_type;
+                            return (
+                                field.type === 'DIMENSION' &&
+                                (type === DATASET_FIELD_TYPES.DATE ||
+                                    type === DATASET_FIELD_TYPES.GENERICDATETIME ||
+                                    type === DATASET_FIELD_TYPES.DATETIMETZ)
+                            );
+                        })
+                        .map((field) => ({guid: field.guid, title: field.title}))}
                     onUpdate={this.handleSparklineSettingsUpdate}
                 />
             </>

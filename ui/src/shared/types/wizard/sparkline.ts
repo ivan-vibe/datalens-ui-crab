@@ -9,4 +9,6 @@ export interface TableSparklineSettings {
     kind: SparklineKind;
     colors: string[];
     height: number;
+    /** The dimension the measure is unfolded by (e.g. `Order month`). */
+    dateGuid?: string;
 }

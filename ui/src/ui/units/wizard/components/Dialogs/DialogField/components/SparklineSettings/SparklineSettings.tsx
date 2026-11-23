@@ -25,13 +25,17 @@ const PALETTES: {id: string; title: string; colors: string[]}[] = [
     {id: 'combo', title: 'Линия + столбцы', colors: ['#4FC3F7', '#E9A13B']},
 ];
 
+export type SparklineDateField = {guid: string; title: string};
+
 export type SparklineSettingsProps = {
     state: TableSparklineSettings;
+    dateFields: SparklineDateField[];
     onUpdate: (config: Partial<TableSparklineSettings>) => void;
 };
 
 export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
-    const {state, onUpdate} = props;
+    const {state, dateFields, onUpdate} = props;
+    const dateOptions = dateFields.map((field) => ({value: field.guid, content: field.title}));
 
     return (
         <div className={b()}>
@@ -46,6 +50,19 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
             />
             {state.enabled ? (
                 <React.Fragment>
+                    <DialogFieldRow
+                        title="Гранулярность"
+                        setting={
+                            <Select
+                                value={state.dateGuid ? [state.dateGuid] : []}
+                                options={dateOptions}
+                                placeholder="Поле-дата"
+                                onUpdate={(value) => onUpdate({dateGuid: value[0]})}
+                                width="max"
+                                disabled={!dateOptions.length}
+                            />
+                        }
+                    />
                     <DialogFieldRow
                         title="Тип графика"
                         setting={
