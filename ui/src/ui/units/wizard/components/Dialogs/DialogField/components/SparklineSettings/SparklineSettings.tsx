@@ -186,7 +186,10 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
             return undefined;
         }
         let alive = true;
-        fetch(`/api/v1/datasets/${datasetId}/fields`, {credentials: 'include'})
+        fetch(`/api/v1/datasets/${datasetId}/fields?_=${Date.now()}`, {
+            credentials: 'include',
+            cache: 'no-store',
+        })
             .then((response) => (response.ok ? response.json() : null))
             .then((body) => {
                 if (!alive || !body) {
