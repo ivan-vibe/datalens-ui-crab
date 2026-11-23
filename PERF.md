@@ -426,6 +426,48 @@ QuickJS-песочницу и библиотеки; порядок/ошибки 
 а не запросов. Малыми правками JS её не снять; нужна либо ленивая отрисовка
 off-screen виджетов, либо облегчение самого chart-рендера.
 
+## 5.7. Путь рендера чарта и цена замены движка
+
+Код:
+
+```
+dash widget
+  → ChartWrapper / ChartKitAdapter
+  → getChartkitType():  d3 → gravity-charts, timeseries → yagr, graph → highcharts
+  → getOpensourceChartKitData()
+       gravity: cloneDeep(loadedData) → getGravityChartsChartKitData()
+                merge({}, defaults, widgetData) → ChartData
+       yagr:    canvas-рендерер (@gravity-ui/yagr)
+  → GravityChartsPlugin (React.lazy) → @gravity-ui/charts → SVG
+```
+
+Важные факты:
+
+* **Yagr уже в бандле и рисует в Canvas**, но подключён только к `timeseries` (QL). Для
+  `d3` используется Gravity Charts на SVG.
+* На каждый gravity-чарт делается `cloneDeep(loadedData)` и затем
+  `merge({}, chartWidgetData, widgetData)` — два глубоких копирования данных.
+  Синтетический замер на 5 МБ: `cloneDeep` 37 мс, `merge` 51 мс.
+* В ChartKit нет воркеров/`OffscreenCanvas`: весь рендер идёт на main thread.
+
+Замер стоимости рисования (16 чартов в 400×300, только геометрия и оси):
+
+| Точек на чарт | Canvas 2D | SVG + DOM | Разница |
+| ---: | ---: | ---: | ---: |
+| 1 000 | 3 мс | 23 мс | ~7.7× |
+| 5 869 | 14 мс | 138 мс | ~9.9× |
+
+То есть замена SVG-рендера на Canvas — единственный рычаг, который может дать
+сотни миллисекунд. WASM для этого не обязателен: Canvas 2D на JS уже в 8–10 раз
+быстрее SVG. WASM/GPU имеет смысл только для больших данных и сложной геометрии.
+
+Рекомендуемый прототип: новый `ChartKitPlugin` типа `canvas-charts` для
+line/area/scatter, который принимает тот же `ChartData`, рисует в Canvas и
+оставляет Gravity Charts для сложных типов. После него — `OffscreenCanvas` в
+worker-пуле. Полный WASM-движок — только если canvas-прототип упрётся в CPU.
+
+*[Замеры — синтетический стенд, не интеграция в UI. Живой стенд не менялся.]*
+
 ## 6. Порядок работ
 
 1. **P0:** убрать двойной `JSON.parse` конфига, объединить проверки sandbox/html
