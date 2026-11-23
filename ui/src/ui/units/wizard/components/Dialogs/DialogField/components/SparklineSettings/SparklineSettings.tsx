@@ -355,6 +355,24 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
+                                title="Слой 2: гранулярность"
+                                setting={
+                                    <Select
+                                        value={
+                                            state.secondaryDateGuid
+                                                ? [state.secondaryDateGuid]
+                                                : []
+                                        }
+                                        options={dateOptions}
+                                        placeholder="Как у слоя 1"
+                                        onUpdate={(value) =>
+                                            onUpdate({secondaryDateGuid: value[0]})
+                                        }
+                                        width="max"
+                                    />
+                                }
+                            />
+                            <DialogFieldRow
                                 title="Слой 2: тип"
                                 setting={
                                     <Select
