@@ -26,6 +26,10 @@ export interface TableSparklineSettings {
     secondaryGuid?: string;
     /** `top` draws the secondary measure as the line over the bars. */
     layerOrder?: 'main-top' | 'secondary-top';
+    layer1Kind?: string;
+    layer1Color?: string;
+    layer2Kind?: string;
+    layer2Color?: string;
     /** Native hover tooltips with the point values. */
     tooltips?: boolean;
     /** Waffle: number of dots. */

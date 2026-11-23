@@ -22,9 +22,21 @@ const KINDS: {id: SparklineKind; title: string}[] = [
     {id: 'waffle', title: 'Вафля'},
 ];
 
-const LAYER_OPTIONS = [
-    {value: 'main-top', content: 'Линия: текущая мера'},
-    {value: 'secondary-top', content: 'Линия: вторая мера'},
+const LAYER_KINDS = [
+    {value: 'bars', content: 'Столбцы'},
+    {value: 'line', content: 'Линия'},
+    {value: 'area', content: 'Площадь'},
+    {value: 'step', content: 'Ступеньки'},
+    {value: 'dots', content: 'Точки'},
+    {value: 'lollipop', content: 'Лолипоп'},
+];
+
+const LAYER_COLORS = [
+    {value: '#4FC3F7', content: 'Голубой'},
+    {value: '#E57BC0', content: 'Розовый'},
+    {value: '#E9A13B', content: 'Оранжевый'},
+    {value: '#7BD88F', content: 'Зелёный'},
+    {value: '#B794F6', content: 'Фиолетовый'},
 ];
 
 const WAFFLE_OPTIONS = [
@@ -294,7 +306,33 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                     {state.kind === 'combo' ? (
                         <React.Fragment>
                             <DialogFieldRow
-                                title="Вторая мера"
+                                title="Слой 1: мера"
+                                setting={<span style={{color: '#9aa0a6'}}>текущий столбец</span>}
+                            />
+                            <DialogFieldRow
+                                title="Слой 1: тип"
+                                setting={
+                                    <Select
+                                        value={[state.layer1Kind ?? 'bars']}
+                                        options={LAYER_KINDS}
+                                        onUpdate={(value) => onUpdate({layer1Kind: value[0]})}
+                                        width="max"
+                                    />
+                                }
+                            />
+                            <DialogFieldRow
+                                title="Слой 1: цвет"
+                                setting={
+                                    <Select
+                                        value={[state.layer1Color ?? '#E57BC0']}
+                                        options={LAYER_COLORS}
+                                        onUpdate={(value) => onUpdate({layer1Color: value[0]})}
+                                        width="max"
+                                    />
+                                }
+                            />
+                            <DialogFieldRow
+                                title="Слой 2: мера"
                                 setting={
                                     <Select
                                         value={state.secondaryGuid ? [state.secondaryGuid] : []}
@@ -302,25 +340,30 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                             value: field.guid,
                                             content: field.title,
                                         }))}
-                                        placeholder="Мера поверх"
+                                        placeholder="Выбери меру"
                                         onUpdate={(value) => onUpdate({secondaryGuid: value[0]})}
                                         width="max"
                                     />
                                 }
                             />
                             <DialogFieldRow
-                                title="Слой сверху"
+                                title="Слой 2: тип"
                                 setting={
                                     <Select
-                                        value={[state.layerOrder ?? 'main-top']}
-                                        options={LAYER_OPTIONS}
-                                        onUpdate={(value) =>
-                                            onUpdate({
-                                                layerOrder: value[0] as
-                                                    | 'main-top'
-                                                    | 'secondary-top',
-                                            })
-                                        }
+                                        value={[state.layer2Kind ?? 'line']}
+                                        options={LAYER_KINDS}
+                                        onUpdate={(value) => onUpdate({layer2Kind: value[0]})}
+                                        width="max"
+                                    />
+                                }
+                            />
+                            <DialogFieldRow
+                                title="Слой 2: цвет"
+                                setting={
+                                    <Select
+                                        value={[state.layer2Color ?? '#4FC3F7']}
+                                        options={LAYER_COLORS}
+                                        onUpdate={(value) => onUpdate({layer2Color: value[0]})}
                                         width="max"
                                     />
                                 }

@@ -138,6 +138,10 @@ export type SparklineViewOptions = {
     width?: number;
     height?: number;
     layerOrder?: 'main-top' | 'secondary-top';
+    layer1Kind?: string;
+    layer1Color?: string;
+    layer2Kind?: string;
+    layer2Color?: string;
     tooltips?: boolean;
     wafflePoints?: number;
 };
