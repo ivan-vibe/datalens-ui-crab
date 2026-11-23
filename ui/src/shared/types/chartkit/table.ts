@@ -122,10 +122,24 @@ export type BarViewOptions = {
  */
 export type SparklineViewOptions = {
     view: 'sparkline';
-    kind?: 'bars' | 'line' | 'combo' | 'heat' | 'bullet' | 'deviation' | 'area' | 'step' | 'dots';
+    kind?:
+        | 'bars'
+        | 'line'
+        | 'combo'
+        | 'heat'
+        | 'bullet'
+        | 'deviation'
+        | 'area'
+        | 'step'
+        | 'dots'
+        | 'lollipop'
+        | 'waffle';
     colors?: string[];
     width?: number;
     height?: number;
+    layerOrder?: 'main-top' | 'secondary-top';
+    tooltips?: boolean;
+    wafflePoints?: number;
 };
 export type NumberTableColumn = CommonTableColumn & {
     type: 'number';

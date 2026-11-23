@@ -11,7 +11,9 @@ export type SparklineKind =
     | 'deviation'
     | 'area'
     | 'step'
-    | 'dots';
+    | 'dots'
+    | 'lollipop'
+    | 'waffle';
 
 export interface TableSparklineSettings {
     enabled: boolean;
@@ -20,4 +22,12 @@ export interface TableSparklineSettings {
     height: number;
     /** The dimension the measure is unfolded by (e.g. `Order month`). */
     dateGuid?: string;
+    /** Second measure overlaid on top of the main one (combo). */
+    secondaryGuid?: string;
+    /** `top` draws the secondary measure as the line over the bars. */
+    layerOrder?: 'main-top' | 'secondary-top';
+    /** Native hover tooltips with the point values. */
+    tooltips?: boolean;
+    /** Waffle: number of dots. */
+    wafflePoints?: number;
 }

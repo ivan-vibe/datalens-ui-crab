@@ -18,6 +18,19 @@ const KINDS: {id: SparklineKind; title: string}[] = [
     {id: 'heat', title: 'Полоса'},
     {id: 'bullet', title: 'Прогресс'},
     {id: 'deviation', title: 'Отклонение'},
+    {id: 'lollipop', title: 'Лолипоп'},
+    {id: 'waffle', title: 'Вафля'},
+];
+
+const LAYER_OPTIONS = [
+    {value: 'main-top', content: 'Линия: текущая мера'},
+    {value: 'secondary-top', content: 'Линия: вторая мера'},
+];
+
+const WAFFLE_OPTIONS = [
+    {value: '25', content: '25 точек'},
+    {value: '50', content: '50 точек'},
+    {value: '100', content: '100 точек'},
 ];
 
 const PALETTES: {id: string; title: string; colors: string[]}[] = [
@@ -157,6 +170,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
     // The dialog does not always carry the dataset fields, so ask the API directly: the
     // granularity list must never be empty for a measure that can be unfolded.
     const [fetchedFields, setFetchedFields] = React.useState<SparklineDateField[]>([]);
+    const [measures, setMeasures] = React.useState<SparklineDateField[]>([]);
     React.useEffect(() => {
         if (!datasetId) {
             return undefined;
@@ -185,6 +199,14 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         title: field.title || field.name || field.guid,
                     }));
                 setFetchedFields(dates);
+                setMeasures(
+                    items
+                        .filter((field) => field.type === 'MEASURE')
+                        .map((field) => ({
+                            guid: field.guid || field.id,
+                            title: field.title || field.name || field.guid,
+                        })),
+                );
             })
             .catch(() => undefined);
         return () => {
@@ -269,6 +291,66 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                             );
                         })}
                     </div>
+                    {state.kind === 'combo' ? (
+                        <React.Fragment>
+                            <DialogFieldRow
+                                title="Вторая мера"
+                                setting={
+                                    <Select
+                                        value={state.secondaryGuid ? [state.secondaryGuid] : []}
+                                        options={measures.map((field) => ({
+                                            value: field.guid,
+                                            content: field.title,
+                                        }))}
+                                        placeholder="Мера поверх"
+                                        onUpdate={(value) => onUpdate({secondaryGuid: value[0]})}
+                                        width="max"
+                                    />
+                                }
+                            />
+                            <DialogFieldRow
+                                title="Слой сверху"
+                                setting={
+                                    <Select
+                                        value={[state.layerOrder ?? 'main-top']}
+                                        options={LAYER_OPTIONS}
+                                        onUpdate={(value) =>
+                                            onUpdate({
+                                                layerOrder: value[0] as
+                                                    | 'main-top'
+                                                    | 'secondary-top',
+                                            })
+                                        }
+                                        width="max"
+                                    />
+                                }
+                            />
+                        </React.Fragment>
+                    ) : null}
+                    {state.kind === 'waffle' ? (
+                        <DialogFieldRow
+                            title="Точек"
+                            setting={
+                                <Select
+                                    value={[String(state.wafflePoints ?? 50)]}
+                                    options={WAFFLE_OPTIONS}
+                                    onUpdate={(value) =>
+                                        onUpdate({wafflePoints: Number(value[0])})
+                                    }
+                                    width="max"
+                                />
+                            }
+                        />
+                    ) : null}
+                    <DialogFieldRow
+                        title="Подсказки при наведении"
+                        setting={
+                            <Switch
+                                checked={Boolean(state.tooltips)}
+                                onUpdate={(tooltips) => onUpdate({tooltips})}
+                            />
+                        }
+                    />
                     <DialogFieldRow
                         title="Цвета"
                         setting={
