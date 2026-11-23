@@ -94,7 +94,59 @@ export const SparklineCell = (props: SparklineCellProps) => {
         );
     }
 
-    if (kind === 'line' || kind === 'combo') {
+    const linePoints = ratios
+        .map((ratio, index) => `${PAD + index * step},${PAD + (1 - ratio) * innerHeight}`);
+
+    if (kind === 'area') {
+        shapes.push(
+            <polygon
+                key="area"
+                points={`${PAD},${height - PAD} ${linePoints.join(' ')} ${width - PAD},${height - PAD}`}
+                fill={colors[0]}
+                fillOpacity={0.22}
+            />,
+        );
+    }
+
+    if (kind === 'step') {
+        const stepPoints: string[] = [];
+        ratios.forEach((ratio, index) => {
+            const x = PAD + index * step;
+            const y = PAD + (1 - ratio) * innerHeight;
+            if (index === 0) {
+                stepPoints.push(`${x},${y}`);
+            } else {
+                stepPoints.push(`${x},${stepPoints[stepPoints.length - 1].split(',')[1]}`);
+                stepPoints.push(`${x},${y}`);
+            }
+        });
+        shapes.push(
+            <polyline
+                key="step"
+                points={stepPoints.join(' ')}
+                fill="none"
+                stroke={colors[0]}
+                strokeWidth={1.8}
+                strokeLinejoin="round"
+            />,
+        );
+    }
+
+    if (kind === 'dots') {
+        ratios.forEach((ratio, index) => {
+            shapes.push(
+                <circle
+                    key={`dot-${index}`}
+                    cx={PAD + index * step}
+                    cy={PAD + (1 - ratio) * innerHeight}
+                    r={1.8}
+                    fill={colors[0]}
+                />,
+            );
+        });
+    }
+
+    if (kind === 'line' || kind === 'combo' || kind === 'area' || kind === 'dots') {
         const line = ratios
             .map((ratio, index) => `${PAD + index * step},${PAD + (1 - ratio) * innerHeight}`)
             .join(' ');

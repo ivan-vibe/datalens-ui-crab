@@ -15,6 +15,15 @@ const KIND_OPTIONS: {value: SparklineKind; content: string}[] = [
     {value: 'heat', content: 'Тепловая полоса'},
     {value: 'bullet', content: 'Прогресс к лидеру'},
     {value: 'deviation', content: 'Отклонение от среднего'},
+    {value: 'area', content: 'Площадь'},
+    {value: 'step', content: 'Ступеньки'},
+    {value: 'dots', content: 'Точки'},
+];
+
+const HEIGHT_OPTIONS = [
+    {value: '24', content: '24 px'},
+    {value: '30', content: '30 px'},
+    {value: '40', content: '40 px'},
 ];
 
 const PALETTES: {id: string; title: string; colors: string[]}[] = [
@@ -23,6 +32,9 @@ const PALETTES: {id: string; title: string; colors: string[]}[] = [
     {id: 'green', title: 'Зелёная', colors: ['#7BD88F']},
     {id: 'orange', title: 'Оранжевая', colors: ['#E9A13B']},
     {id: 'combo', title: 'Линия + столбцы', colors: ['#4FC3F7', '#E9A13B']},
+    {id: 'violet', title: 'Фиолетовая', colors: ['#B794F6']},
+    {id: 'red', title: 'Красная', colors: ['#F87060']},
+    {id: 'teal', title: 'Бирюзовая', colors: ['#42C6A5']},
 ];
 
 export type SparklineDateField = {guid: string; title: string};
@@ -30,11 +42,12 @@ export type SparklineDateField = {guid: string; title: string};
 export type SparklineSettingsProps = {
     state: TableSparklineSettings;
     dateFields: SparklineDateField[];
+    showGranularity?: boolean;
     onUpdate: (config: Partial<TableSparklineSettings>) => void;
 };
 
 export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
-    const {state, dateFields, onUpdate} = props;
+    const {state, dateFields, showGranularity = true, onUpdate} = props;
     const dateOptions = dateFields.map((field) => ({value: field.guid, content: field.title}));
 
     return (
@@ -50,6 +63,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
             />
             {state.enabled ? (
                 <React.Fragment>
+                    {showGranularity ? (
                     <DialogFieldRow
                         title="Гранулярность"
                         setting={
@@ -63,6 +77,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                             />
                         }
                     />
+                    ) : null}
                     <DialogFieldRow
                         title="Тип графика"
                         setting={
@@ -93,6 +108,17 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                         onUpdate({colors: palette.colors});
                                     }
                                 }}
+                                width="max"
+                            />
+                        }
+                    />
+                    <DialogFieldRow
+                        title="Высота"
+                        setting={
+                            <Select
+                                value={[String(state.height ?? 30)]}
+                                options={HEIGHT_OPTIONS}
+                                onUpdate={(value) => onUpdate({height: Number(value[0])})}
                                 width="max"
                             />
                         }
