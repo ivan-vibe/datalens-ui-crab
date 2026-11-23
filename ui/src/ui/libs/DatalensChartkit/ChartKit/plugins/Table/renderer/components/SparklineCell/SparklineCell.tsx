@@ -241,12 +241,13 @@ export const SparklineCell = (props: SparklineCellProps) => {
         const drawMain = () => {
             drawLayer(points, column.layer1Kind ?? 'bars', column.layer1Color ?? colors[0], 'l1');
         };
+        // Draw bottom first: "Слой 2 сверху" means the secondary series is painted last.
         if (column.layerOrder === 'secondary-top') {
-            drawFirst();
             drawMain();
+            drawFirst();
         } else {
-            drawMain();
             drawFirst();
+            drawMain();
         }
     } else if (kind === 'waffle') {
         const total = Math.max(9, Math.min(100, Number(column.wafflePoints) || 50));
