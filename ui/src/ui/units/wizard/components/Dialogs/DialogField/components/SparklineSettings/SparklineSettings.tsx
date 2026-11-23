@@ -22,6 +22,11 @@ const KINDS: {id: SparklineKind; title: string}[] = [
     {id: 'waffle', title: 'Вафля'},
 ];
 
+const ORDER_OPTIONS = [
+    {value: 'main-top', content: 'Слой 1 сверху'},
+    {value: 'secondary-top', content: 'Слой 2 сверху'},
+];
+
 const LAYER_KINDS = [
     {value: 'bars', content: 'Столбцы'},
     {value: 'line', content: 'Линия'},
@@ -197,15 +202,10 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                 const items: any[] = Array.isArray(body)
                     ? body
                     : body.fields || body.items || body.result_schema || [];
+                // Any dimension can be the granularity: a date, but also a category
+                // (`manager`, `Delivery service`, ...) — the series is then ordered by it.
                 const dates: SparklineDateField[] = items
-                    .filter((field) => {
-                        const id = field.guid || field.id;
-                        const type = field.data_type;
-                        return (
-                            id &&
-                            (type === 'date' || type === 'genericdatetime' || type === 'datetimetz')
-                        );
-                    })
+                    .filter((field) => field.type === 'DIMENSION' && (field.guid || field.id))
                     .map((field) => ({
                         guid: field.guid || field.id,
                         title: field.title || field.name || field.guid,
@@ -306,7 +306,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                     {state.kind === 'combo' ? (
                         <React.Fragment>
                             <DialogFieldRow
-                                title="Слой 1: мера"
+                                title="Слой 1: столбец"
                                 setting={<span style={{color: '#9aa0a6'}}>текущий столбец</span>}
                             />
                             <DialogFieldRow
@@ -332,7 +332,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
-                                title="Слой 2: мера"
+                                title="Слой 2: столбец"
                                 setting={
                                     <Select
                                         value={state.secondaryGuid ? [state.secondaryGuid] : []}
@@ -361,6 +361,23 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                         value={[state.layer2Kind ?? 'line']}
                                         options={LAYER_KINDS}
                                         onUpdate={(value) => onUpdate({layer2Kind: value[0]})}
+                                        width="max"
+                                    />
+                                }
+                            />
+                            <DialogFieldRow
+                                title="Порядок слоёв"
+                                setting={
+                                    <Select
+                                        value={[state.layerOrder ?? 'main-top']}
+                                        options={ORDER_OPTIONS}
+                                        onUpdate={(value) =>
+                                            onUpdate({
+                                                layerOrder: value[0] as
+                                                    | 'main-top'
+                                                    | 'secondary-top',
+                                            })
+                                        }
                                         width="max"
                                     />
                                 }
@@ -416,7 +433,19 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 onUpdate={(value) => {
                                     const palette = PALETTES.find((item) => item.id === value[0]);
                                     if (palette) {
-                                        onUpdate({colors: palette.colors});
+                                        onUpdate(
+                                            state.kind === 'combo'
+                                                ? {
+                                                      colors: palette.colors,
+                                                      layer1Color:
+                                                          palette.colors[0] ?? state.layer1Color,
+                                                      layer2Color:
+                                                          palette.colors[1] ??
+                                                          palette.colors[0] ??
+                                                          state.layer2Color,
+                                                  }
+                                                : {colors: palette.colors},
+                                        );
                                     }
                                 }}
                                 width="max"

@@ -192,9 +192,20 @@ export const SparklineCell = (props: SparklineCellProps) => {
     };
 
     if (kind === 'combo') {
-        drawLayer(points, column.layer1Kind ?? 'bars', column.layer1Color ?? colors[0], 'l1');
-        if (secondary.length) {
-            drawLayer(secondary, column.layer2Kind ?? 'line', column.layer2Color ?? colors[1], 'l2');
+        const drawFirst = () => {
+            if (secondary.length) {
+                drawLayer(secondary, column.layer2Kind ?? 'line', column.layer2Color ?? colors[1], 'l2');
+            }
+        };
+        const drawMain = () => {
+            drawLayer(points, column.layer1Kind ?? 'bars', column.layer1Color ?? colors[0], 'l1');
+        };
+        if (column.layerOrder === 'secondary-top') {
+            drawFirst();
+            drawMain();
+        } else {
+            drawMain();
+            drawFirst();
         }
     } else if (kind === 'waffle') {
         const total = Math.max(9, Math.min(100, Number(column.wafflePoints) || 50));
@@ -311,7 +322,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                           {secondary.length ? (
                               <div style={{display: 'flex', alignItems: 'center', gap: 6, marginTop: 4}}>
                                   <span style={{width: 8, height: 8, borderRadius: 2, background: column.layer2Color ?? colors[1]}} />
-                                  <span style={{flex: 1}}>{column.secondaryTitle ?? 'Вторая мера'}</span>
+                                  <span style={{flex: 1}}>{column.secondaryTitle ?? 'Столбец 2'}</span>
                                   <span style={{fontVariantNumeric: 'tabular-nums'}}>
                                       {formatValue(secondary[hover.index], column.formatting)}
                                   </span>
