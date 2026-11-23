@@ -1,6 +1,8 @@
 import React from 'react';
 
 import {Select, Switch, TextInput} from '@gravity-ui/uikit';
+import {useSelector} from 'react-redux';
+import {selectDimensionFields} from 'ui/units/wizard/selectors/dataset';
 import block from 'bem-cn-lite';
 import type {SparklineKind, TableSparklineSettings} from 'shared';
 
@@ -181,6 +183,9 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
     // granularity list must never be empty for a measure that can be unfolded.
     const [fetchedFields, setFetchedFields] = React.useState<SparklineDateField[]>([]);
     const [measures, setMeasures] = React.useState<SparklineDateField[]>([]);
+    // Dimensions from the wizard state include chart-level fields (e.g. "Order date (1)"),
+    // which the dataset /fields list does not have.
+    const wizardDimensions = useSelector(selectDimensionFields);
     React.useEffect(() => {
         if (!datasetId) {
             return undefined;
@@ -222,7 +227,22 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
         };
     }, [datasetId]);
 
-    const availableDates = dateFields.length ? dateFields : fetchedFields;
+    const availableDates = React.useMemo(() => {
+        const map = new Map<string, SparklineDateField>();
+        for (const field of [
+            ...dateFields,
+            ...(wizardDimensions || []).map((field: any) => ({
+                guid: field.guid,
+                title: field.title,
+            })),
+            ...fetchedFields,
+        ]) {
+            if (field.guid) {
+                map.set(field.guid, field);
+            }
+        }
+        return Array.from(map.values());
+    }, [dateFields, wizardDimensions, fetchedFields]);
     const dateOptions = availableDates.map((field) => ({value: field.guid, content: field.title}));
 
     // Never leave the granularity looking "disabled": as soon as the dates are known,
