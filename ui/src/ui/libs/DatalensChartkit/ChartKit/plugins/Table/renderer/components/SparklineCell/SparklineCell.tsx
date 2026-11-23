@@ -19,6 +19,25 @@ const normalize = (values: number[]): number[] => {
     return values.map((value) => (max > 0 && Number.isFinite(value) ? Math.max(0, value) / max : 0));
 };
 
+const formatValue = (
+    value: number,
+    formatting?: {format?: string; precision?: number; prefix?: string; postfix?: string; unit?: string | null},
+): string => {
+    if (!Number.isFinite(value)) {
+        return String(value);
+    }
+    const precision = formatting?.precision ?? 2;
+    const isPercent = formatting?.format === 'percent';
+    const number = isPercent ? value * 100 : value;
+    const digits = Number.isFinite(precision) ? Math.max(0, Math.min(6, precision)) : 2;
+    const text = number.toLocaleString('ru-RU', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+    });
+    const unit = formatting?.unit && formatting.unit !== 'auto' ? '' : '';
+    return `${formatting?.prefix ?? ''}${text}${isPercent ? '%' : ''}${formatting?.postfix ?? ''}${unit}`;
+};
+
 const toPoints = (raw: unknown): number[] => {
     if (Array.isArray(raw)) {
         return raw.map(Number).filter((value) => Number.isFinite(value));
@@ -45,7 +64,15 @@ export const SparklineCell = (props: SparklineCellProps) => {
     const width = Number.parseFloat(String(column.width ?? 150)) || 150;
     const height = Number.parseFloat(String(column.height ?? 30)) || 30;
     const tooltips = Boolean(column.tooltips);
+    const dates = Array.isArray((cell as unknown as {dates?: string[]})?.dates)
+        ? ((cell as unknown as {dates: string[]}).dates as string[])
+        : [];
     const [hover, setHover] = React.useState<{x: number; y: number; text: string} | null>(null);
+    const tooltipText = (index: number) => {
+        const date = dates[index]?.slice(0, 10);
+        const text = formatValue(points[index], column.formatting);
+        return date ? `${date}: ${text}` : text;
+    };
 
     if (!points.length) {
         return null;
@@ -130,7 +157,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                     cy={PAD + (1 - ratio) * innerHeight}
                     r={Math.max(3, barWidth / 2)}
                     fill="transparent"
-                    onMouseEnter={() => setHover({x: PAD + index * step, y: PAD + (1 - ratio) * innerHeight, text: String(values[index])})}
+                    onMouseEnter={() => setHover({x: PAD + index * step, y: PAD + (1 - ratio) * innerHeight, text: tooltipText(index)})}
                     onMouseLeave={() => setHover(null)}
                 />,
             );
@@ -160,7 +187,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                         cy={y}
                         r={layerKind === 'lollipop' ? 2.4 : 1.9}
                         fill={color}
-                        onMouseEnter={() => setHover({x, y, text: String(values[index])})}
+                        onMouseEnter={() => setHover({x, y, text: tooltipText(index)})}
                         onMouseLeave={() => setHover(null)}
                     />,
                 );

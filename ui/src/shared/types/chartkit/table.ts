@@ -142,6 +142,13 @@ export type SparklineViewOptions = {
     layer1Color?: string;
     layer2Kind?: string;
     layer2Color?: string;
+    formatting?: {
+        format?: 'number' | 'percent';
+        precision?: number;
+        prefix?: string;
+        postfix?: string;
+        unit?: string | null;
+    };
     tooltips?: boolean;
     wafflePoints?: number;
 };
