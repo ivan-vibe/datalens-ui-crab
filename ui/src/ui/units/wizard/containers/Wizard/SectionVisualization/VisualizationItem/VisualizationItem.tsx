@@ -907,6 +907,12 @@ class VisualizationItem extends React.Component<Props, State> {
             this.props.actions.updatePreviewWithRerender();
         }
 
+        // Sparkline settings change the *data* (granularity query, layers), not only the
+        // look: always re-run the widget so cells and tooltips are not stale.
+        if (sparklineSettings) {
+            this.props.actions.updatePreviewWithRerender();
+        }
+
         if (isServersidePropertiesChanged && dataset) {
             if (target.quickFormula) {
                 this.props.actions.updateFieldFromVisualization({
