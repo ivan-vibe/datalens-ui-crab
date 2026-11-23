@@ -52,7 +52,6 @@ const PALETTES: {id: string; title: string; colors: string[]}[] = [
     {id: 'violet', title: 'Фиолетовая', colors: ['#B794F6']},
     {id: 'red', title: 'Красная', colors: ['#F87060']},
     {id: 'teal', title: 'Бирюзовая', colors: ['#42C6A5']},
-    {id: 'combo', title: 'Линия + столбцы', colors: ['#4FC3F7', '#E9A13B']},
 ];
 
 const HEIGHT_OPTIONS = [
