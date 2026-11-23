@@ -101,13 +101,43 @@ const toPoints = (raw: unknown): number[] => {
 
 export const SparklineCell = (props: SparklineCellProps) => {
     const {cell, column} = props;
+    // A pivot cell carries its own view options (the head is built by the pivot engine),
+    // so the cell overrides the column for every sparkline setting.
+    const options: SparklineViewOptions = {...column};
+    const cellOptions = cell as unknown as Record<string, unknown> | undefined;
+    if (cellOptions) {
+        for (const key of [
+            'kind',
+            'colors',
+            'height',
+            'width',
+            'tooltips',
+            'wafflePoints',
+            'layer1Kind',
+            'layer1Color',
+            'layer2Kind',
+            'layer2Color',
+            'layerOrder',
+            'formatting',
+            'dateFormat',
+            'name',
+            'secondaryTitle',
+            'granularityTitle',
+            'secondaryDateTitle',
+            'totalMode',
+        ]) {
+            if (cellOptions[key] !== undefined) {
+                (options as unknown as Record<string, unknown>)[key] = cellOptions[key];
+            }
+        }
+    }
     const points = toPoints(cell?.value);
     const secondary = toPoints((cell as unknown as {secondary?: number[]})?.secondary);
-    const kind = column.kind ?? 'bars';
-    const colors = column.colors?.length ? column.colors : DEFAULT_COLORS;
-    const width = Number.parseFloat(String(column.width ?? 150)) || 150;
-    const height = Number.parseFloat(String(column.height ?? 30)) || 30;
-    const tooltips = Boolean(column.tooltips);
+    const kind = options.kind ?? 'bars';
+    const colors = options.colors?.length ? options.colors : DEFAULT_COLORS;
+    const width = Number.parseFloat(String(options.width ?? 150)) || 150;
+    const height = Number.parseFloat(String(options.height ?? 30)) || 30;
+    const tooltips = Boolean(options.tooltips);
     const dates = Array.isArray((cell as unknown as {dates?: string[]})?.dates)
         ? ((cell as unknown as {dates: string[]}).dates as string[])
         : [];
@@ -235,22 +265,56 @@ export const SparklineCell = (props: SparklineCellProps) => {
     if (kind === 'combo') {
         const drawFirst = () => {
             if (secondary.length) {
-                drawLayer(secondary, column.layer2Kind ?? 'line', column.layer2Color ?? colors[1], 'l2');
+                drawLayer(secondary, options.layer2Kind ?? 'line', options.layer2Color ?? colors[1], 'l2');
             }
         };
         const drawMain = () => {
-            drawLayer(points, column.layer1Kind ?? 'bars', column.layer1Color ?? colors[0], 'l1');
+            drawLayer(points, options.layer1Kind ?? 'bars', options.layer1Color ?? colors[0], 'l1');
         };
         // Draw bottom first: "Слой 2 сверху" means the secondary series is painted last.
-        if (column.layerOrder === 'secondary-top') {
+        if (options.layerOrder === 'secondary-top') {
             drawMain();
             drawFirst();
         } else {
             drawFirst();
             drawMain();
         }
+    } else if (kind === 'stacked') {
+        // Two layers stacked on top of each other, normalised by the per-period sum.
+        const sums = points.map((value, index) => (value || 0) + (secondary[index] || 0));
+        const max = Math.max(...sums, 0) || 1;
+        const bottom = height - PAD;
+        points.forEach((value, index) => {
+            const x = PAD + (count > 1 ? index * step : innerWidth / 2) - barWidth / 2;
+            const h1 = Math.max(0, ((value || 0) / max) * innerHeight);
+            const h2 = Math.max(0, ((secondary[index] || 0) / max) * innerHeight);
+            shapes.push(
+                <rect
+                    key={`stack-1-${index}`}
+                    x={x}
+                    y={bottom - h1}
+                    width={barWidth}
+                    height={Math.max(1, h1)}
+                    rx={1.5}
+                    fill={options.layer1Color ?? colors[0]}
+                />,
+            );
+            if (secondary.length) {
+                shapes.push(
+                    <rect
+                        key={`stack-2-${index}`}
+                        x={x}
+                        y={bottom - h1 - h2}
+                        width={barWidth}
+                        height={Math.max(1, h2)}
+                        rx={1.5}
+                        fill={options.layer2Color ?? colors[1]}
+                    />,
+                );
+            }
+        });
     } else if (kind === 'waffle') {
-        const total = Math.max(9, Math.min(100, Number(column.wafflePoints) || 50));
+        const total = Math.max(9, Math.min(100, Number(options.wafflePoints) || 50));
         // Pick the grid shape that makes the squares as big as possible for the cell.
         const perRow = Math.max(4, Math.min(total, Math.round(Math.sqrt((total * width) / height))));
         const rows = Math.ceil(total / perRow);
@@ -370,35 +434,35 @@ export const SparklineCell = (props: SparklineCellProps) => {
                       >
                           <style>{'@keyframes sparkFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}'}</style>
                           <div style={{fontWeight: 600, marginBottom: 8, fontSize: 13}}>
-                              {formatPeriod(dates[hover.index], column.dateFormat)}
+                              {formatPeriod(dates[hover.index], options.dateFormat)}
                           </div>
                           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-                              <span style={{width: 9, height: 9, borderRadius: 2, background: column.layer1Color ?? colors[0]}} />
-                              <span style={{flex: 1, opacity: 0.9}}>{column.name ?? 'Значение'}{column.granularityTitle ? ` · ${column.granularityTitle}` : ''}</span>
+                              <span style={{width: 9, height: 9, borderRadius: 2, background: options.layer1Color ?? colors[0]}} />
+                              <span style={{flex: 1, opacity: 0.9}}>{options.name ?? 'Значение'}{options.granularityTitle ? ` · ${options.granularityTitle}` : ''}</span>
                               <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
-                                  {formatValue(points[hover.index], column.formatting)}
+                                  {formatValue(points[hover.index], options.formatting)}
                               </span>
                           </div>
                           {secondary.length ? (
                               <div style={{display: 'flex', alignItems: 'center', gap: 8, marginTop: 6}}>
-                                  <span style={{width: 9, height: 9, borderRadius: 2, background: column.layer2Color ?? colors[1]}} />
-                                  <span style={{flex: 1, opacity: 0.9}}>{column.secondaryTitle ?? 'Столбец 2'}{(column.secondaryDateTitle ?? column.granularityTitle) ? ` · ${column.secondaryDateTitle ?? column.granularityTitle}` : ''}</span>
+                                  <span style={{width: 9, height: 9, borderRadius: 2, background: options.layer2Color ?? colors[1]}} />
+                                  <span style={{flex: 1, opacity: 0.9}}>{options.secondaryTitle ?? 'Столбец 2'}{(options.secondaryDateTitle ?? options.granularityTitle) ? ` · ${options.secondaryDateTitle ?? options.granularityTitle}` : ''}</span>
                                   <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
-                                      {formatValue(secondary[hover.index], column.formatting)}
+                                      {formatValue(secondary[hover.index], options.formatting)}
                                   </span>
                               </div>
                           ) : null}
-                          {secondary.length && (column.totalMode ?? 'none') !== 'none' ? (
+                          {secondary.length && (options.totalMode ?? 'none') !== 'none' ? (
                               <div style={{display: 'flex', gap: 8, marginTop: 8, paddingTop: 8, borderTop: '1px solid #3a3f45', opacity: 0.85}}>
                                   <span style={{flex: 1}}>
-                                      {(column.totalMode ?? 'none') === 'avg' ? 'Среднее' : 'Сумма'}
+                                      {(options.totalMode ?? 'none') === 'avg' ? 'Среднее' : 'Сумма'}
                                   </span>
                                   <span style={{fontVariantNumeric: 'tabular-nums'}}>
                                       {formatValue(
-                                          (column.totalMode ?? 'none') === 'avg'
+                                          (options.totalMode ?? 'none') === 'avg'
                                               ? ((points[hover.index] ?? 0) + (secondary[hover.index] ?? 0)) / 2
                                               : (points[hover.index] ?? 0) + (secondary[hover.index] ?? 0),
-                                          column.formatting,
+                                          options.formatting,
                                       )}
                                   </span>
                               </div>

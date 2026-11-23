@@ -17,6 +17,7 @@ const KINDS: {id: SparklineKind; title: string}[] = [
     {id: 'step', title: 'Ступеньки'},
     {id: 'dots', title: 'Точки'},
     {id: 'combo', title: 'Комбо'},
+    {id: 'stacked', title: 'Стек'},
     {id: 'heat', title: 'Полоса'},
     {id: 'bullet', title: 'Прогресс'},
     {id: 'deviation', title: 'Отклонение'},

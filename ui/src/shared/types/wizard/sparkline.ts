@@ -5,7 +5,8 @@
 export type SparklineKind =
     | 'bars'
     | 'line'
-    | 'combo'
+    | 'combo' | 'stacked'
+    | 'stacked'
     | 'heat'
     | 'bullet'
     | 'deviation'
