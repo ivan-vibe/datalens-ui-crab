@@ -384,6 +384,48 @@ QuickJS-песочницу и библиотеки; порядок/ошибки 
 имеет смысл разбирать дашбордный grid/лейаут и React-рендер 33 виджетов, а не
 переставлять markdown и батчи.
 
+## 5.6. Что именно съедает 400 мс на демо-дашборде
+
+Профиль окна рендера (200–600 мс) со source-map развёрткой и Chrome trace:
+
+| Метрика | Время |
+| --- | ---: |
+| main-thread RunTask | ~231 мс |
+| FunctionCall | 65 мс |
+| UpdateLayoutTree (style) | 33 мс |
+| Layout | 26 мс |
+| GC (scavenger + marking) | ~70 мс |
+| RasterTask | 44 мс |
+
+Топ вызовов `getBoundingClientRect` (по стеку, 150–700 мс), с разворотом в исходники:
+
+| Источник | Вызовов |
+| --- | ---: |
+| Gravity Charts: `useAxis/y-axis`, `x-axis`, `prepare-legend`, `Tooltip`, `chart/text`, `common` | ~119 |
+| Наша таблица: `Table/utils.ts` `getTableSizes` / `usePreparedTableData.measureElement` | ~45 |
+| `AdaptiveTabs.collectDimensions` (табы шапки) | ~46 |
+| `YCSelect._updateControlWidth` | ~20 |
+| `FixedHeader` / `Title` | ~34 |
+
+Второй long task (341–400 мс) — это в основном измерение текста осями/легендой Gravity Charts,
+`getPropertyValue` (чтение CSS-переменных), React DOM и `measureElement` таблицы.
+
+Проверки:
+
+* **Кэш `computeColorFromToken`** (убирает append+`getComputedStyle` на каждый виджет):
+  A/B дал 0% на scatter и ~2% на table — в пределах шума, откатил.
+* **Viewport 600 / 1000 / 2200 px**: CPU 316 / 341 / 390 мс, SVG 94 / 134 / 136.
+  То есть виджеты ниже экрана всё равно монтируются и меряются; их ленивое
+  монтирование — единственный оставшийся крупный рычаг (~50–70 мс), но меняет
+  поведение экспорта/печати и требует IntersectionObserver-обёртки.
+* **`content-visibility: auto`** на grid-item: CPU не изменился, paint в пределах шума.
+* **Prefetch чартов и ранний `/api/run/batch`**: данные готовы к 129 мс, но первый
+  чарт не ускоряется — после grid доминирует рендер, а не сеть (§5.5).
+
+Вывод: 400 мс — это стоимость 16–18 интерактивных Gravity Charts на main thread,
+а не запросов. Малыми правками JS её не снять; нужна либо ленивая отрисовка
+off-screen виджетов, либо облегчение самого chart-рендера.
+
 ## 6. Порядок работ
 
 1. **P0:** убрать двойной `JSON.parse` конфига, объединить проверки sandbox/html
