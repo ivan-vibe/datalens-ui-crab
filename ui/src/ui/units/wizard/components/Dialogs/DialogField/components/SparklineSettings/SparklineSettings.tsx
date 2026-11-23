@@ -341,7 +341,15 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                             content: field.title,
                                         }))}
                                         placeholder="Выбери меру"
-                                        onUpdate={(value) => onUpdate({secondaryGuid: value[0]})}
+                                        onUpdate={(value) => {
+                                            const measure = measures.find(
+                                                (item) => item.guid === value[0],
+                                            );
+                                            onUpdate({
+                                                secondaryGuid: value[0],
+                                                secondaryTitle: measure?.title,
+                                            });
+                                        }}
                                         width="max"
                                     />
                                 }

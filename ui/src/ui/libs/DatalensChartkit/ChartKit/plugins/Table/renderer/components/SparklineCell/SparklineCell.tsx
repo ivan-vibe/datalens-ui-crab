@@ -1,4 +1,5 @@
 import React from 'react';
+import {createPortal} from 'react-dom';
 
 import type {SparklineTableCell, SparklineViewOptions} from 'shared';
 
@@ -67,12 +68,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
     const dates = Array.isArray((cell as unknown as {dates?: string[]})?.dates)
         ? ((cell as unknown as {dates: string[]}).dates as string[])
         : [];
-    const [hover, setHover] = React.useState<{x: number; y: number; text: string} | null>(null);
-    const tooltipText = (index: number) => {
-        const date = dates[index]?.slice(0, 10);
-        const text = formatValue(points[index], column.formatting);
-        return date ? `${date}: ${text}` : text;
-    };
+    const [hover, setHover] = React.useState<{x: number; y: number; index: number} | null>(null);
 
     if (!points.length) {
         return null;
@@ -157,7 +153,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                     cy={PAD + (1 - ratio) * innerHeight}
                     r={Math.max(3, barWidth / 2)}
                     fill="transparent"
-                    onMouseEnter={() => setHover({x: PAD + index * step, y: PAD + (1 - ratio) * innerHeight, text: tooltipText(index)})}
+                    onMouseEnter={(event) => setHover({x: event.clientX, y: event.clientY, index})}
                     onMouseLeave={() => setHover(null)}
                 />,
             );
@@ -187,7 +183,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                         cy={y}
                         r={layerKind === 'lollipop' ? 2.4 : 1.9}
                         fill={color}
-                        onMouseEnter={() => setHover({x, y, text: tooltipText(index)})}
+                        onMouseEnter={(event) => setHover({x: event.clientX, y: event.clientY, index})}
                         onMouseLeave={() => setHover(null)}
                     />,
                 );
@@ -283,26 +279,48 @@ export const SparklineCell = (props: SparklineCellProps) => {
             <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img">
                 {shapes}
             </svg>
-            {tooltips && hover ? (
-                <div
-                    style={{
-                        position: 'absolute',
-                        left: Math.min(Math.max(hover.x - 20, 0), width - 60),
-                        top: -18,
-                        padding: '2px 6px',
-                        borderRadius: 4,
-                        background: 'rgba(20,22,26,0.95)',
-                        border: '1px solid #3a3f45',
-                        fontSize: 11,
-                        color: '#fff',
-                        whiteSpace: 'nowrap',
-                        pointerEvents: 'none',
-                        zIndex: 2,
-                    }}
-                >
-                    {hover.text}
-                </div>
-            ) : null}
+            {tooltips && hover
+                ? createPortal(
+                      <div
+                          style={{
+                              position: 'fixed',
+                              left: Math.min(hover.x + 12, window.innerWidth - 220),
+                              top: Math.max(hover.y - 20, 8),
+                              zIndex: 100000,
+                              minWidth: 180,
+                              padding: '8px 10px',
+                              borderRadius: 6,
+                              background: 'rgba(24,26,30,0.97)',
+                              border: '1px solid #3a3f45',
+                              boxShadow: '0 6px 18px rgba(0,0,0,0.45)',
+                              fontSize: 12,
+                              color: '#fff',
+                              pointerEvents: 'none',
+                          }}
+                      >
+                          <div style={{fontWeight: 600, marginBottom: 6}}>
+                              {dates[hover.index]?.slice(0, 10) ?? ''}
+                          </div>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 6}}>
+                              <span style={{width: 8, height: 8, borderRadius: 2, background: column.layer1Color ?? colors[0]}} />
+                              <span style={{flex: 1}}>{column.name ?? 'Значение'}</span>
+                              <span style={{fontVariantNumeric: 'tabular-nums'}}>
+                                  {formatValue(points[hover.index], column.formatting)}
+                              </span>
+                          </div>
+                          {secondary.length ? (
+                              <div style={{display: 'flex', alignItems: 'center', gap: 6, marginTop: 4}}>
+                                  <span style={{width: 8, height: 8, borderRadius: 2, background: column.layer2Color ?? colors[1]}} />
+                                  <span style={{flex: 1}}>{column.secondaryTitle ?? 'Вторая мера'}</span>
+                                  <span style={{fontVariantNumeric: 'tabular-nums'}}>
+                                      {formatValue(secondary[hover.index], column.formatting)}
+                                  </span>
+                              </div>
+                          ) : null}
+                      </div>,
+                      document.body,
+                  )
+                : null}
         </div>
     );
 };

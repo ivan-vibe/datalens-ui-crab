@@ -24,6 +24,7 @@ export interface TableSparklineSettings {
     dateGuid?: string;
     /** Second measure overlaid on top of the main one (combo). */
     secondaryGuid?: string;
+    secondaryTitle?: string;
     /** `top` draws the secondary measure as the line over the bars. */
     layerOrder?: 'main-top' | 'secondary-top';
     layer1Kind?: string;
