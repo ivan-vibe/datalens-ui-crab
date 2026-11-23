@@ -33,6 +33,7 @@ import type {ChartsConfigVersion} from './versions';
 export * from './field';
 export * from './versions';
 export * from './bars';
+export * from './sparkline';
 export * from './column';
 export * from './background-settings';
 export * from './misc';

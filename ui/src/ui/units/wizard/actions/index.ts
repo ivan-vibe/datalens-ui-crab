@@ -651,6 +651,7 @@ export function removeDataset({
                             'formatting',
                             'columnSettings',
                             'barsSettings',
+                            'sparklineSettings',
                             'hintSettings',
                         ];
 

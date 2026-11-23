@@ -41,6 +41,7 @@ import type {
     NestedPartial,
     Field as TField,
     TableBarsSettings,
+    TableSparklineSettings,
 } from '../../../../../../shared/types';
 import {DATASET_FIELD_TYPES, isNumberField} from '../../../../../../shared/types';
 import {registry} from '../../../../../registry';
@@ -56,6 +57,7 @@ import {DialogRadioButtons} from '../components/DialogRadioButtons/DialogRadioBu
 
 import {BackgroundSettings} from './components/BackgroundSettings/BackgroundSettings';
 import {BarsSettings} from './components/BarsSettings/BarsSettings';
+import {SparklineSettings} from './components/SparklineSettings/SparklineSettings';
 import {DialogFieldMainSection} from './components/DialogFieldMainSection/DialogFieldMainSection';
 import {DialogFieldRow} from './components/DialogFieldRow/DialogFieldRow';
 import {SubTotalsSettings} from './components/SubTotalsSettings/SubTotalsSettings';
@@ -64,6 +66,7 @@ import {
     showBackgroundSettingsInDialogField,
 } from './utils/backgroundSettings';
 import {showBarsInDialogField} from './utils/barsSettings';
+import {getDefaultSparklineSettings, showSparklineInDialogField} from './utils/sparklineSettings';
 import {
     canUseStringAsHtml,
     canUseStringAsMarkdown,
@@ -104,6 +107,8 @@ export type DialogFieldState = Optional<FieldStateExtend> & {
     formatting: CommonNumberFormattingOptions;
     isBarsSettingsEnabled?: boolean;
     barsSettings?: TableBarsSettings;
+    isSparklineSettingsEnabled?: boolean;
+    sparklineSettings?: TableSparklineSettings;
     backgroundSettings?: TableFieldBackgroundSettings;
     isBackgroundSettingsEnabled?: boolean;
     isSubTotalsAvailable?: boolean;
@@ -145,6 +150,9 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
             isBarsSettingsEnabled:
                 !isPivotFallbackTurnedOn &&
                 showBarsInDialogField(visualizationId, props.placeholderId, props.item),
+            isSparklineSettingsEnabled:
+                !isPivotFallbackTurnedOn &&
+                showSparklineInDialogField(visualizationId, props.placeholderId, props.item),
             isBackgroundSettingsEnabled:
                 !isPivotFallbackTurnedOn &&
                 showBackgroundSettingsInDialogField(
@@ -163,6 +171,11 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
 
         if (initialState.isBarsSettingsEnabled && props.item) {
             initialState.barsSettings = props.item.barsSettings || getDefaultBarsSettings();
+        }
+
+        if (initialState.isSparklineSettingsEnabled && props.item) {
+            initialState.sparklineSettings =
+                props.item.sparklineSettings || getDefaultSparklineSettings();
         }
 
         if (initialState.isBackgroundSettingsEnabled && props.item) {
@@ -269,6 +282,7 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
             'hideLabelMode',
             'formatting',
             'barsSettings',
+            'sparklineSettings',
         ]);
 
         if (formattingEnabled) {
@@ -330,6 +344,7 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
             this.renderFormattingItem(),
             this.renderSubTotalsSettings(),
             this.renderBarsSettings(),
+            this.renderSparklineSettings(),
             this.renderBackgroundSettings(),
         ];
 
@@ -537,6 +552,33 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
             </>
         );
     }
+
+    private renderSparklineSettings() {
+        const {isSparklineSettingsEnabled, sparklineSettings} = this.state;
+        const {item} = this.props;
+
+        if (!item || !isSparklineSettingsEnabled || isPseudoField(item) || !sparklineSettings) {
+            return null;
+        }
+
+        return (
+            <>
+                <Dialog.Divider className={b('divider')} />
+                <SparklineSettings
+                    state={sparklineSettings}
+                    onUpdate={this.handleSparklineSettingsUpdate}
+                />
+            </>
+        );
+    }
+
+    private handleSparklineSettingsUpdate = (
+        sparklineSettings: Partial<TableSparklineSettings>,
+    ) => {
+        this.setState({
+            sparklineSettings: {...this.state.sparklineSettings!, ...sparklineSettings},
+        });
+    };
 
     private renderBarsSettings() {
         const {isBarsSettingsEnabled} = this.state;

@@ -11,6 +11,7 @@ import type {
 
 import type {TableFieldBackgroundSettings} from './background-settings';
 import type {TableBarsSettings} from './bars';
+import type {TableSparklineSettings} from './sparkline';
 import type {ColumnSettings} from './column';
 import type {TableSubTotalsSettings} from './sub-totals';
 
@@ -40,6 +41,7 @@ export interface WizardDatasetField extends DatasetField {
     local?: boolean;
     filter?: FilterBody;
     barsSettings?: TableBarsSettings;
+    sparklineSettings?: TableSparklineSettings;
     subTotalsSettings?: TableSubTotalsSettings;
     columnSettings?: ColumnSettings;
     backgroundSettings?: TableFieldBackgroundSettings;

@@ -735,6 +735,7 @@ class VisualizationItem extends React.Component<Props, State> {
             hideLabelMode,
             formatting,
             barsSettings,
+            sparklineSettings,
             backgroundSettings,
             subTotalsSettings,
             hintSettings,
@@ -747,6 +748,7 @@ class VisualizationItem extends React.Component<Props, State> {
             hideLabelMode,
             formatting,
             barsSettings,
+            sparklineSettings,
             backgroundSettings,
             subTotalsSettings,
             hintSettings,
@@ -882,6 +884,10 @@ class VisualizationItem extends React.Component<Props, State> {
 
         if (barsSettings && target.barsSettings !== barsSettings) {
             target.barsSettings = barsSettings;
+        }
+
+        if (sparklineSettings && target.sparklineSettings !== sparklineSettings) {
+            target.sparklineSettings = sparklineSettings;
         }
 
         if (backgroundSettings && target.backgroundSettings !== backgroundSettings) {
