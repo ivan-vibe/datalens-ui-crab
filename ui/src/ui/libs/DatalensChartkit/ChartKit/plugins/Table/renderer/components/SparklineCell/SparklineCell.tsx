@@ -251,7 +251,8 @@ export const SparklineCell = (props: SparklineCellProps) => {
         }
     } else if (kind === 'waffle') {
         const total = Math.max(9, Math.min(100, Number(column.wafflePoints) || 50));
-        const perRow = total > 50 ? 20 : 10;
+        // Pick the grid shape that makes the squares as big as possible for the cell.
+        const perRow = Math.max(4, Math.min(total, Math.round(Math.sqrt((total * width) / height))));
         const rows = Math.ceil(total / perRow);
         const size = Math.min((width - PAD * 2) / perRow, (height - PAD * 2) / rows) - 1;
         const max = Math.max(...points, 0);
