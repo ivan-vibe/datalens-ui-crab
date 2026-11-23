@@ -25,12 +25,27 @@ const normalize = (values: number[]): number[] => {
  */
 export const SparklineCell = (props: SparklineCellProps) => {
     const {cell, column} = props;
-    const raw = cell?.value;
-    const points = Array.isArray(raw) ? (raw as number[]) : [];
+    const raw = cell?.value as unknown;
+    // The table data may arrive as a number[] or as its JSON text (`"[1, 2, 3]"`), depending
+    // on the engine path (typed vs legacy) — accept both.
+    let points: number[] = [];
+    if (Array.isArray(raw)) {
+        points = raw as number[];
+    } else if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                points = parsed as number[];
+            }
+        } catch {
+            points = [];
+        }
+    }
     const kind = column.kind ?? 'bars';
     const colors = column.colors?.length ? column.colors : DEFAULT_COLORS;
-    const width = column.width ?? 150;
-    const height = column.height ?? 30;
+    // The engine sends the column width as a CSS value (`"170px"`); the SVG needs a number.
+    const width = Number.parseFloat(String(column.width ?? 150)) || 150;
+    const height = Number.parseFloat(String(column.height ?? 30)) || 30;
 
     if (!points.length) {
         return null;
