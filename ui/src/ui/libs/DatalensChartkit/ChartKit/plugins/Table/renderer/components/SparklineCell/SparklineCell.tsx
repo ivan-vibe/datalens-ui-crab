@@ -43,6 +43,15 @@ const formatPeriod = (value?: string, pattern?: string): string => {
         }
         return text;
     }
+    // No pattern from the field: a month-grain period (first day, midnight) reads as
+    // "Декабрь 2019", anything finer (a real day/time) keeps the full date.
+    const isMonthGrain = day === '01' && timePart === '00:00:00';
+    if (!isMonthGrain) {
+        const time = timePart.split('.')[0];
+        return time && time !== '00:00:00'
+            ? `${day}.${month}.${year} ${time}`
+            : `${day}.${month}.${year}`;
+    }
     const index = Number(month) - 1;
     return MONTHS[index] ? `${MONTHS[index]} ${year}` : datePart;
 };
