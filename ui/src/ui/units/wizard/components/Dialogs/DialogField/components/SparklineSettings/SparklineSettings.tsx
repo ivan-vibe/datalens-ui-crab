@@ -42,13 +42,50 @@ export type SparklineDateField = {guid: string; title: string};
 export type SparklineSettingsProps = {
     state: TableSparklineSettings;
     dateFields: SparklineDateField[];
+    datasetId?: string;
     showGranularity?: boolean;
     onUpdate: (config: Partial<TableSparklineSettings>) => void;
 };
 
 export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
-    const {state, dateFields, showGranularity = true, onUpdate} = props;
-    const dateOptions = dateFields.map((field) => ({value: field.guid, content: field.title}));
+    const {state, dateFields, datasetId, showGranularity = true, onUpdate} = props;
+    // The dialog does not always carry the dataset fields, so ask the API directly: the
+    // granularity list must never be empty for a measure that can be unfolded.
+    const [fetchedFields, setFetchedFields] = React.useState<SparklineDateField[]>([]);
+    React.useEffect(() => {
+        if (!datasetId) {
+            return undefined;
+        }
+        let alive = true;
+        fetch(`/api/v1/datasets/${datasetId}/fields`, {credentials: 'include'})
+            .then((response) => (response.ok ? response.json() : null))
+            .then((body) => {
+                if (!alive || !body) {
+                    return;
+                }
+                const items: any[] = Array.isArray(body)
+                    ? body
+                    : body.fields || body.items || body.result_schema || [];
+                const dates: SparklineDateField[] = items
+                    .filter((field) => {
+                        const id = field.guid || field.id;
+                        const type = field.data_type;
+                        return (
+                            id &&
+                            (type === 'date' || type === 'genericdatetime' || type === 'datetimetz')
+                        );
+                    })
+                    .map((field) => ({guid: field.guid || field.id, title: field.title || field.name || field.guid}));
+                setFetchedFields(dates);
+            })
+            .catch(() => undefined);
+        return () => {
+            alive = false;
+        };
+    }, [datasetId]);
+
+    const availableDates = dateFields.length ? dateFields : fetchedFields;
+    const dateOptions = availableDates.map((field) => ({value: field.guid, content: field.title}));
 
     return (
         <div className={b()}>
@@ -57,7 +94,13 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                 setting={
                     <Switch
                         checked={state.enabled}
-                        onUpdate={(enabled) => onUpdate({enabled})}
+                        onUpdate={(enabled) =>
+                            onUpdate(
+                                enabled && !state.dateGuid && availableDates[0]
+                                    ? {enabled, dateGuid: availableDates[0].guid}
+                                    : {enabled},
+                            )
+                        }
                     />
                 }
             />

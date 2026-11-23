@@ -567,6 +567,7 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
                 <Dialog.Divider className={b('divider')} />
                 <SparklineSettings
                     state={sparklineSettings}
+                    datasetId={item.datasetId}
                     showGranularity={
                         item.data_type !== DATASET_FIELD_TYPES.ARRAY_FLOAT &&
                         item.data_type !== DATASET_FIELD_TYPES.ARRAY_INT
