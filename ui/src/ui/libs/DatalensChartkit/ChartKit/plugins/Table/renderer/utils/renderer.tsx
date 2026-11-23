@@ -10,6 +10,8 @@ import type {
     BarViewOptions,
     DiffTableColumn,
     NumberViewOptions,
+    SparklineTableCell,
+    SparklineViewOptions,
     TableCommonCell,
     TableHead,
     WrappedHTML,
@@ -25,6 +27,7 @@ import {BarCell} from '../components/BarCell/BarCell';
 import {DiffCell} from '../components/DiffCell/DiffCell';
 import {HtmlCell} from '../components/HtmlCell/HtmlCell';
 import {MarkupCell} from '../components/MarkupCell/MarkupCell';
+import {SparklineCell} from '../components/SparklineCell/SparklineCell';
 import type {THead} from '../components/Table/types';
 import {getCellVeticalAlignmentStyle} from '../components/Table/utils';
 import {TreeCell} from '../components/TreeCell/TreeCell';
@@ -137,6 +140,15 @@ export function renderCellContent(args: {
     if (!header) {
         if (cellView === 'bar' || cellType === 'bar') {
             return <BarCell cell={cell as BarTableCell} column={column as BarViewOptions} />;
+        }
+
+        if (cellView === 'sparkline' || cellType === 'sparkline') {
+            return (
+                <SparklineCell
+                    cell={cell as SparklineTableCell}
+                    column={column as SparklineViewOptions}
+                />
+            );
         }
 
         if (cellType === 'diff') {

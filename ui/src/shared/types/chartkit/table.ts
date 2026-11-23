@@ -22,7 +22,15 @@ export type OnClickShowMessage = {
     args: StringParams;
 };
 
-type TableCommonCellType = 'text' | 'date' | 'number' | 'diff' | 'diff_only' | 'markup' | 'bar';
+type TableCommonCellType =
+    | 'text'
+    | 'date'
+    | 'number'
+    | 'diff'
+    | 'diff_only'
+    | 'markup'
+    | 'bar'
+    | 'sparkline';
 export type TableCellVeticalAlignment = 'top' | 'center' | 'bottom';
 
 // interface used because it is expanded in chartkit.d.ts
@@ -54,7 +62,10 @@ export type BarTableCell = TableCommonCell & {
     offset?: number;
     showBar?: boolean;
 } & BarViewOptions;
-export type TableCell = TableCommonCell | BarTableCell | string;
+export type SparklineTableCell = TableCommonCell & {
+    value: number[];
+};
+export type TableCell = TableCommonCell | BarTableCell | SparklineTableCell | string;
 export type TableCellsRow = {
     cells: TableCell[];
 };
@@ -103,9 +114,22 @@ export type BarViewOptions = {
     showSeparator?: boolean;
     debug?: boolean;
 };
+
+/**
+ * Cell view `sparkline`: the cell value is a series (`number[]`), the mini chart is drawn in
+ * the cell. Configured per column by `sparklineSettings`, the same way `barsSettings` drives
+ * `BarViewOptions`.
+ */
+export type SparklineViewOptions = {
+    view: 'sparkline';
+    kind?: 'bars' | 'line' | 'combo' | 'heat' | 'bullet' | 'deviation';
+    colors?: string[];
+    width?: number;
+    height?: number;
+};
 export type NumberTableColumn = CommonTableColumn & {
     type: 'number';
-} & (NumberViewOptions | BarViewOptions);
+} & (NumberViewOptions | BarViewOptions | SparklineViewOptions);
 export type DateTableColumn = CommonTableColumn & {
     type: 'date';
     format?: string;
