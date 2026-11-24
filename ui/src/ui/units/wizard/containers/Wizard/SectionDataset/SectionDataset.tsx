@@ -329,11 +329,10 @@ class SectionDataset extends React.Component<Props, State> {
                     };
                 }
             } else if (item.formula) {
-                field = {
-                    ...item,
-                    title: '',
-                    guid: uuidv1(),
-                };
+                // Editing an existing formula field is an update, not a copy: keeping the
+                // title and guid lets the editor save it instead of only offering
+                // "Save as new field".
+                field = item;
             } else {
                 field = {
                     ...item,
@@ -556,11 +555,9 @@ class SectionDataset extends React.Component<Props, State> {
     };
 
     onSaveDialogFieldEditor = (field: Field) => {
-        if (field.local) {
-            this.updateField({field: field});
-        } else {
-            this.createField({field: field});
-        }
+        // `onSave` only fires for an already existing field, so it is always an update —
+        // for a dataset field it becomes a chart-scoped `update_field`.
+        this.updateField({field: field});
 
         this.closeDialogFieldEditor();
     };
