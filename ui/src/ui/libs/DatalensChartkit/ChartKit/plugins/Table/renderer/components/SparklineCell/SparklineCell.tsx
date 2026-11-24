@@ -1,6 +1,8 @@
 import React from 'react';
 import {createPortal} from 'react-dom';
 
+import {i18n, lang} from 'i18n';
+
 import type {SparklineTableCell, SparklineViewOptions} from 'shared';
 
 const DEFAULT_COLORS = ['#4FC3F7', '#E57BC0', '#E9A13B', '#7BD88F'];
@@ -20,7 +22,11 @@ const normalize = (values: number[]): number[] => {
     return values.map((value) => (max > 0 && Number.isFinite(value) ? Math.max(0, value) / max : 0));
 };
 
-const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const monthName = (monthIndex: number): string => {
+    const date = new Date(Date.UTC(2020, monthIndex, 1));
+    const name = new Intl.DateTimeFormat(lang, {month: 'long', timeZone: 'UTC'}).format(date);
+    return name.charAt(0).toUpperCase() + name.slice(1);
+};
 
 const formatPeriod = (value?: string, pattern?: string): string => {
     if (!value) {
@@ -53,7 +59,7 @@ const formatPeriod = (value?: string, pattern?: string): string => {
             : `${day}.${month}.${year}`;
     }
     const index = Number(month) - 1;
-    return MONTHS[index] ? `${MONTHS[index]} ${year}` : datePart;
+    return index >= 0 && index < 12 ? `${monthName(index)} ${year}` : datePart;
 };
 
 const formatValue = (
@@ -80,6 +86,20 @@ const formatValue = (
         maximumFractionDigits: digits,
     });
     return `${formatting?.prefix ?? ''}${text}${scaling.suffix}${isPercent ? '%' : ''}${formatting?.postfix ?? ''}`;
+};
+
+
+/** Change against the previous period, in percent of the previous value. */
+const deltaPercent = (values: number[], index: number): number | null => {
+    if (index <= 0) {
+        return null;
+    }
+    const previous = values[index - 1];
+    const current = values[index];
+    if (!Number.isFinite(previous) || !Number.isFinite(current) || previous === 0) {
+        return null;
+    }
+    return ((current - previous) / Math.abs(previous)) * 100;
 };
 
 const toPoints = (raw: unknown): number[] => {
@@ -141,6 +161,22 @@ export const SparklineCell = (props: SparklineCellProps) => {
     const dates = Array.isArray((cell as unknown as {dates?: string[]})?.dates)
         ? ((cell as unknown as {dates: string[]}).dates as string[])
         : [];
+    const secondaryDates = Array.isArray(
+        (cell as unknown as {secondaryDates?: string[]})?.secondaryDates,
+    )
+        ? ((cell as unknown as {secondaryDates: string[]}).secondaryDates as string[])
+        : [];
+    // The second layer can be built on another granularity, so its values are matched to the
+    // hovered period by date; the plain index is only used when both series share the periods.
+    const secondaryIndexAt = (index: number): number => {
+        if (!secondary.length) {
+            return -1;
+        }
+        if (secondary.length === points.length || !secondaryDates.length || !dates.length) {
+            return secondary[index] === undefined ? -1 : index;
+        }
+        return secondaryDates.indexOf(dates[index]);
+    };
     const [hover, setHover] = React.useState<{x: number; y: number; index: number} | null>(null);
 
     if (!points.length) {
@@ -438,30 +474,68 @@ export const SparklineCell = (props: SparklineCellProps) => {
                           </div>
                           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                               <span style={{width: 9, height: 9, borderRadius: 2, background: options.layer1Color ?? colors[0]}} />
-                              <span style={{flex: 1, opacity: 0.9}}>{options.name ?? 'Значение'}{options.granularityTitle ? ` · ${options.granularityTitle}` : ''}</span>
+                              <span style={{flex: 1, opacity: 0.9}}>{options.name ?? i18n('wizard', 'sparkline_tooltip_value')}{options.granularityTitle ? ` · ${options.granularityTitle}` : ''}</span>
                               <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
                                   {formatValue(points[hover.index], options.formatting)}
                               </span>
+                              {(() => {
+                                  const delta = deltaPercent(points, hover.index);
+                                  if (delta === null) {
+                                      return null;
+                                  }
+                                  return (
+                                      <span
+                                          style={{
+                                              marginLeft: 6,
+                                              fontSize: 11,
+                                              color: delta >= 0 ? '#7BD88F' : '#F87060',
+                                              fontVariantNumeric: 'tabular-nums',
+                                          }}
+                                      >
+                                          {delta >= 0 ? '+' : ''}
+                                          {delta.toFixed(1)}%
+                                      </span>
+                                  );
+                              })()}
                           </div>
-                          {secondary.length ? (
+                          {secondaryIndexAt(hover.index) >= 0 ? (
                               <div style={{display: 'flex', alignItems: 'center', gap: 8, marginTop: 6}}>
                                   <span style={{width: 9, height: 9, borderRadius: 2, background: options.layer2Color ?? colors[1]}} />
-                                  <span style={{flex: 1, opacity: 0.9}}>{options.secondaryTitle ?? 'Столбец 2'}{(options.secondaryDateTitle ?? options.granularityTitle) ? ` · ${options.secondaryDateTitle ?? options.granularityTitle}` : ''}</span>
+                                  <span style={{flex: 1, opacity: 0.9}}>{options.secondaryTitle ?? i18n('wizard', 'sparkline_tooltip_layer2')}{(options.secondaryDateTitle ?? options.granularityTitle) ? ` · ${options.secondaryDateTitle ?? options.granularityTitle}` : ''}</span>
                                   <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
-                                      {formatValue(secondary[hover.index], options.formatting)}
+                                      {formatValue(secondary[secondaryIndexAt(hover.index)], options.formatting)}
                                   </span>
+                                  {(() => {
+                                      const delta = deltaPercent(secondary, secondaryIndexAt(hover.index));
+                                      if (delta === null) {
+                                          return null;
+                                      }
+                                      return (
+                                          <span
+                                              style={{
+                                                  marginLeft: 6,
+                                                  fontSize: 11,
+                                                  color: delta >= 0 ? '#7BD88F' : '#F87060',
+                                                  fontVariantNumeric: 'tabular-nums',
+                                              }}
+                                          >
+                                              {delta >= 0 ? '+' : ''}
+                                              {delta.toFixed(1)}%
+                                          </span>
+                                      );
+                                  })()}
                               </div>
                           ) : null}
-                          {secondary.length && (options.totalMode ?? 'none') !== 'none' ? (
+                          {secondaryIndexAt(hover.index) >= 0 && (options.totalMode ?? 'none') !== 'none' ? (
                               <div style={{display: 'flex', gap: 8, marginTop: 8, paddingTop: 8, borderTop: '1px solid #3a3f45', opacity: 0.85}}>
                                   <span style={{flex: 1}}>
-                                      {(options.totalMode ?? 'none') === 'avg' ? 'Среднее' : 'Сумма'}
+                                      {(options.totalMode ?? 'none') === 'avg' ? i18n('wizard', 'sparkline_total_avg') : i18n('wizard', 'sparkline_total_sum')}
                                   </span>
                                   <span style={{fontVariantNumeric: 'tabular-nums'}}>
                                       {formatValue(
                                           (options.totalMode ?? 'none') === 'avg'
-                                              ? ((points[hover.index] ?? 0) + (secondary[hover.index] ?? 0)) / 2
-                                              : (points[hover.index] ?? 0) + (secondary[hover.index] ?? 0),
+                                              ? ((points[hover.index] ?? 0) + (secondary[secondaryIndexAt(hover.index)] ?? 0)) / 2
+                                              : (points[hover.index] ?? 0) + (secondary[secondaryIndexAt(hover.index)] ?? 0),
                                           options.formatting,
                                       )}
                                   </span>

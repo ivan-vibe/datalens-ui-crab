@@ -1,6 +1,7 @@
 import React from 'react';
 
 import {Select, Switch, TextInput} from '@gravity-ui/uikit';
+import {i18n} from 'i18n';
 import {useSelector} from 'react-redux';
 import {selectDimensionFields} from 'ui/units/wizard/selectors/dataset';
 import block from 'bem-cn-lite';
@@ -11,50 +12,50 @@ import {DialogFieldRow} from '../DialogFieldRow/DialogFieldRow';
 const b = block('sparkline-settings-section');
 
 const KINDS: {id: SparklineKind; title: string}[] = [
-    {id: 'bars', title: 'Столбцы'},
-    {id: 'line', title: 'Линия'},
-    {id: 'area', title: 'Площадь'},
-    {id: 'step', title: 'Ступеньки'},
-    {id: 'dots', title: 'Точки'},
-    {id: 'combo', title: 'Комбо'},
-    {id: 'stacked', title: 'Стек'},
-    {id: 'heat', title: 'Полоса'},
-    {id: 'bullet', title: 'Прогресс'},
-    {id: 'deviation', title: 'Отклонение'},
-    {id: 'lollipop', title: 'Лолипоп'},
-    {id: 'waffle', title: 'Вафля'},
+    {id: 'bars', title: i18n('wizard', 'sparkline_kind_bars')},
+    {id: 'line', title: i18n('wizard', 'sparkline_kind_line')},
+    {id: 'area', title: i18n('wizard', 'sparkline_kind_area')},
+    {id: 'step', title: i18n('wizard', 'sparkline_kind_step')},
+    {id: 'dots', title: i18n('wizard', 'sparkline_kind_dots')},
+    {id: 'combo', title: i18n('wizard', 'sparkline_kind_combo')},
+    {id: 'stacked', title: i18n('wizard', 'sparkline_kind_stacked')},
+    {id: 'heat', title: i18n('wizard', 'sparkline_kind_heat')},
+    {id: 'bullet', title: i18n('wizard', 'sparkline_kind_bullet')},
+    {id: 'deviation', title: i18n('wizard', 'sparkline_kind_deviation')},
+    {id: 'lollipop', title: i18n('wizard', 'sparkline_kind_lollipop')},
+    {id: 'waffle', title: i18n('wizard', 'sparkline_kind_waffle')},
 ];
 
 const ORDER_OPTIONS = [
-    {value: 'main-top', content: 'Слой 1 сверху'},
-    {value: 'secondary-top', content: 'Слой 2 сверху'},
+    {value: 'main-top', content: i18n('wizard', 'sparkline_order_main_top')},
+    {value: 'secondary-top', content: i18n('wizard', 'sparkline_order_secondary_top')},
 ];
 
 const LAYER_KINDS = [
-    {value: 'bars', content: 'Столбцы'},
-    {value: 'line', content: 'Линия'},
-    {value: 'area', content: 'Площадь'},
-    {value: 'step', content: 'Ступеньки'},
-    {value: 'dots', content: 'Точки'},
-    {value: 'lollipop', content: 'Лолипоп'},
+    {value: 'bars', content: i18n('wizard', 'sparkline_kind_bars')},
+    {value: 'line', content: i18n('wizard', 'sparkline_kind_line')},
+    {value: 'area', content: i18n('wizard', 'sparkline_kind_area')},
+    {value: 'step', content: i18n('wizard', 'sparkline_kind_step')},
+    {value: 'dots', content: i18n('wizard', 'sparkline_kind_dots')},
+    {value: 'lollipop', content: i18n('wizard', 'sparkline_kind_lollipop')},
 ];
 
 const LAYER_COLORS = [
-    {value: '#4FC3F7', content: 'Голубой'},
-    {value: '#E57BC0', content: 'Розовый'},
-    {value: '#E9A13B', content: 'Оранжевый'},
-    {value: '#7BD88F', content: 'Зелёный'},
-    {value: '#B794F6', content: 'Фиолетовый'},
+    {value: '#4FC3F7', content: i18n('wizard', 'sparkline_color_blue')},
+    {value: '#E57BC0', content: i18n('wizard', 'sparkline_color_pink')},
+    {value: '#E9A13B', content: i18n('wizard', 'sparkline_color_orange')},
+    {value: '#7BD88F', content: i18n('wizard', 'sparkline_color_green')},
+    {value: '#B794F6', content: i18n('wizard', 'sparkline_color_purple')},
 ];
 
 const PALETTES: {id: string; title: string; colors: string[]}[] = [
-    {id: 'pink', title: 'Розовая', colors: ['#E57BC0']},
-    {id: 'blue', title: 'Голубая', colors: ['#4FC3F7']},
-    {id: 'green', title: 'Зелёная', colors: ['#7BD88F']},
-    {id: 'orange', title: 'Оранжевая', colors: ['#E9A13B']},
-    {id: 'violet', title: 'Фиолетовая', colors: ['#B794F6']},
-    {id: 'red', title: 'Красная', colors: ['#F87060']},
-    {id: 'teal', title: 'Бирюзовая', colors: ['#42C6A5']},
+    {id: 'pink', title: i18n('wizard', 'sparkline_color_pink'), colors: ['#E57BC0']},
+    {id: 'blue', title: i18n('wizard', 'sparkline_color_blue'), colors: ['#4FC3F7']},
+    {id: 'green', title: i18n('wizard', 'sparkline_color_green'), colors: ['#7BD88F']},
+    {id: 'orange', title: i18n('wizard', 'sparkline_color_orange'), colors: ['#E9A13B']},
+    {id: 'violet', title: i18n('wizard', 'sparkline_color_purple'), colors: ['#B794F6']},
+    {id: 'red', title: i18n('wizard', 'sparkline_color_red'), colors: ['#F87060']},
+    {id: 'teal', title: i18n('wizard', 'sparkline_color_teal'), colors: ['#42C6A5']},
 ];
 
 const HEIGHT_OPTIONS = [
@@ -257,7 +258,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
     return (
         <div className={b()}>
             <DialogFieldRow
-                title="Спарклайн в ячейке"
+                title={i18n('wizard', 'sparkline_title')}
                 setting={
                     <Switch
                         checked={state.enabled}
@@ -275,12 +276,12 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                 <React.Fragment>
                     {showGranularity ? (
                         <DialogFieldRow
-                            title="Гранулярность"
+                            title={i18n('wizard', 'sparkline_granularity')}
                             setting={
                                 <Select
                                     value={state.dateGuid ? [state.dateGuid] : []}
                                     options={dateOptions}
-                                    placeholder="Поле-дата"
+                                    placeholder={i18n('wizard', 'sparkline_granularity_placeholder')}
                                     onUpdate={(value) => {
                                         const field = availableDates.find(
                                             (item) => item.guid === value[0],
@@ -331,11 +332,11 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                     {state.kind === 'combo' ? (
                         <React.Fragment>
                             <DialogFieldRow
-                                title="Слой 1: столбец"
+                                title={i18n('wizard', 'sparkline_layer1_column')}
                                 setting={<span style={{color: '#9aa0a6'}}>текущий столбец</span>}
                             />
                             <DialogFieldRow
-                                title="Слой 1: тип"
+                                title={i18n('wizard', 'sparkline_layer1_type')}
                                 setting={
                                     <Select
                                         value={[state.layer1Kind ?? 'bars']}
@@ -346,7 +347,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
-                                title="Слой 1: цвет"
+                                title={i18n('wizard', 'sparkline_layer1_color')}
                                 setting={
                                     <Select
                                         value={[state.layer1Color ?? '#E57BC0']}
@@ -357,7 +358,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
-                                title="Слой 2: столбец"
+                                title={i18n('wizard', 'sparkline_layer2_column')}
                                 setting={
                                     <Select
                                         value={state.secondaryGuid ? [state.secondaryGuid] : []}
@@ -365,7 +366,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                             value: field.guid,
                                             content: field.title,
                                         }))}
-                                        placeholder="Выбери меру"
+                                        placeholder={i18n('wizard', 'sparkline_layer2_placeholder')}
                                         onUpdate={(value) => {
                                             const measure = measures.find(
                                                 (item) => item.guid === value[0],
@@ -380,7 +381,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
-                                title="Слой 2: гранулярность"
+                                title={i18n('wizard', 'sparkline_layer2_granularity')}
                                 setting={
                                     <Select
                                         value={
@@ -389,7 +390,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                                 : []
                                         }
                                         options={dateOptions}
-                                        placeholder="Как у слоя 1"
+                                        placeholder={i18n('wizard', 'sparkline_layer2_granularity_placeholder')}
                                         onUpdate={(value) => {
                                             const field = availableDates.find(
                                                 (item) => item.guid === value[0],
@@ -404,7 +405,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
-                                title="Слой 2: тип"
+                                title={i18n('wizard', 'sparkline_layer2_type')}
                                 setting={
                                     <Select
                                         value={[state.layer2Kind ?? 'line']}
@@ -415,7 +416,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
-                                title="Порядок слоёв"
+                                title={i18n('wizard', 'sparkline_layer_order')}
                                 setting={
                                     <Select
                                         value={[state.layerOrder ?? 'main-top']}
@@ -432,7 +433,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                 }
                             />
                             <DialogFieldRow
-                                title="Слой 2: цвет"
+                                title={i18n('wizard', 'sparkline_layer2_color')}
                                 setting={
                                     <Select
                                         value={[state.layer2Color ?? '#4FC3F7']}
@@ -446,7 +447,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                     ) : null}
                     {state.kind === 'waffle' ? (
                         <DialogFieldRow
-                            title="Точек"
+                            title={i18n('wizard', 'sparkline_waffle_points')}
                             setting={
                                 <TextInput
                                     value={String(state.wafflePoints ?? 50)}
@@ -464,7 +465,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         />
                     ) : null}
                     <DialogFieldRow
-                        title="Максимум точек"
+                        title={i18n('wizard', 'sparkline_max_points')}
                         setting={
                             <TextInput
                                 value={String(state.maxPoints ?? 0)}
@@ -474,20 +475,20 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                         onUpdate({maxPoints: Math.max(0, Math.round(count))});
                                     }
                                 }}
-                                placeholder="0 — без ограничения"
+                                placeholder={i18n('wizard', 'sparkline_max_points_placeholder')}
                                 size="m"
                             />
                         }
                     />
                     <DialogFieldRow
-                        title="Итог в подсказке"
+                        title={i18n('wizard', 'sparkline_total')}
                         setting={
                             <Select
                                 value={[state.totalMode ?? 'none']}
                                 options={[
-                                    {value: 'none', content: 'Не показывать'},
-                                    {value: 'sum', content: 'Сумма'},
-                                    {value: 'avg', content: 'Среднее'},
+                                    {value: 'none', content: i18n('wizard', 'sparkline_total_none')},
+                                    {value: 'sum', content: i18n('wizard', 'sparkline_total_sum')},
+                                    {value: 'avg', content: i18n('wizard', 'sparkline_total_avg')},
                                 ]}
                                 onUpdate={(value) =>
                                     onUpdate({totalMode: value[0] as 'none' | 'sum' | 'avg'})
@@ -497,7 +498,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         }
                     />
                     <DialogFieldRow
-                        title="Подсказки при наведении"
+                        title={i18n('wizard', 'sparkline_tooltips')}
                         setting={
                             <Switch
                                 checked={Boolean(state.tooltips)}
@@ -506,7 +507,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         }
                     />
                     <DialogFieldRow
-                        title="Сортировать по"
+                        title={i18n('wizard', 'sparkline_sort_by')}
                         setting={
                             <Select
                                 value={state.sortGuid ? [state.sortGuid] : []}
@@ -514,20 +515,20 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                                     value: field.guid,
                                     content: field.title,
                                 }))}
-                                placeholder="Не сортировать"
+                                placeholder={i18n('wizard', 'sparkline_sort_none')}
                                 onUpdate={(value) => onUpdate({sortGuid: value[0]})}
                                 width="max"
                             />
                         }
                     />
                     <DialogFieldRow
-                        title="Направление"
+                        title={i18n('wizard', 'sparkline_direction')}
                         setting={
                             <Select
                                 value={[state.sortDirection ?? 'desc']}
                                 options={[
-                                    {value: 'desc', content: 'По убыванию'},
-                                    {value: 'asc', content: 'По возрастанию'},
+                                    {value: 'desc', content: i18n('wizard', 'sparkline_direction_desc')},
+                                    {value: 'asc', content: i18n('wizard', 'sparkline_direction_asc')},
                                 ]}
                                 onUpdate={(value) =>
                                     onUpdate({sortDirection: value[0] as 'asc' | 'desc'})
@@ -537,7 +538,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         }
                     />
                     <DialogFieldRow
-                        title="Цвета"
+                        title={i18n('wizard', 'sparkline_colors')}
                         setting={
                             <Select
                                 value={[
@@ -570,7 +571,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         }
                     />
                     <DialogFieldRow
-                        title="Высота"
+                        title={i18n('wizard', 'sparkline_height')}
                         setting={
                             <Select
                                 value={[String(state.height ?? 30)]}

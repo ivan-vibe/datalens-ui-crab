@@ -32,6 +32,11 @@ import {DL, EntryDialogName, NavigationMinimal, URL_QUERY} from 'ui';
 import WorkbookNavigationMinimal from 'ui/components/WorkbookNavigationMinimal/WorkbookNavigationMinimal';
 import {selectDebugMode} from 'ui/store/selectors/user';
 import {matchDatasetFieldFilter} from 'ui/utils/helpers';
+import {
+    CommonDataType,
+    getCommonDataType,
+    getIconForDataType,
+} from 'units/wizard/utils/helpers';
 import {openDialogMultidataset} from 'units/wizard/actions/dialog';
 import {
     selectDataset,
@@ -119,6 +124,7 @@ interface State {
     dialogMultidatasetInitedDataset: Dataset | undefined;
     searchPhrase: string;
     appliedSearchPhrase: string;
+    fieldTypeFilter: string;
     datasetItemsLoading: boolean;
 }
 
@@ -142,6 +148,7 @@ class SectionDataset extends React.Component<Props, State> {
             dialogMultidatasetInitedDataset: undefined,
             searchPhrase: '',
             appliedSearchPhrase: '',
+            fieldTypeFilter: 'all',
             datasetItemsLoading: false,
         };
     }
@@ -613,10 +620,8 @@ class SectionDataset extends React.Component<Props, State> {
     };
 
     onClickRemoveDatasetItem = async (item: Field) => {
-        if (!item.local) {
-            return;
-        }
-
+        // Dataset fields are removed from this chart with a `delete_field` update, so the
+        // column actually disappears instead of staying until it is removed by hand.
         return this.removeField({field: item});
     };
 
@@ -772,6 +777,14 @@ class SectionDataset extends React.Component<Props, State> {
             );
         }
 
+        const {fieldTypeFilter} = this.state;
+        if (fieldTypeFilter !== 'all') {
+            const matchesType = (item: {data_type: DATASET_FIELD_TYPES}) =>
+                getCommonDataType(item.data_type) === fieldTypeFilter;
+            dimensions = dimensions.filter(matchesType);
+            measures = measures.filter(matchesType);
+        }
+
         const filteredDimensions = dimensions.filter(isFieldVisible);
         const filteredMeasures = measures.filter(isFieldVisible);
 
@@ -797,6 +810,59 @@ class SectionDataset extends React.Component<Props, State> {
                         />
 
                         {this.renderAddButton()}
+                    </div>
+                    <div className="dataset-field-type-filter">
+                        {[
+                            {id: 'all', key: 'field_filter_all'},
+                            {
+                                id: CommonDataType.Date,
+                                key: 'field_filter_dates',
+                                iconType: DATASET_FIELD_TYPES.DATE,
+                            },
+                            {
+                                id: CommonDataType.String,
+                                key: 'field_filter_strings',
+                                iconType: DATASET_FIELD_TYPES.STRING,
+                            },
+                            {
+                                id: CommonDataType.Number,
+                                key: 'field_filter_numbers',
+                                iconType: DATASET_FIELD_TYPES.FLOAT,
+                            },
+                            {
+                                id: CommonDataType.Geo,
+                                key: 'field_filter_geo',
+                                iconType: DATASET_FIELD_TYPES.GEOPOINT,
+                            },
+                            {
+                                id: CommonDataType.Boolean,
+                                key: 'field_filter_boolean',
+                                iconType: DATASET_FIELD_TYPES.BOOLEAN,
+                            },
+                        ].map((chip) => (
+                            <button
+                                key={chip.id}
+                                type="button"
+                                className={
+                                    fieldTypeFilter === chip.id
+                                        ? 'dataset-field-type-filter__chip dataset-field-type-filter__chip_active'
+                                        : 'dataset-field-type-filter__chip'
+                                }
+                                onClick={() =>
+                                    this.setState({
+                                        fieldTypeFilter:
+                                            fieldTypeFilter === chip.id ? 'all' : chip.id,
+                                    })
+                                }
+                            >
+                                {chip.iconType ? (
+                                    <Icon data={getIconForDataType(chip.iconType)} size={12} />
+                                ) : null}
+                                <span className="dataset-field-type-filter__text">
+                                    {i18n('wizard', chip.key)}
+                                </span>
+                            </button>
+                        ))}
                     </div>
                 </div>
                 <div className="subcontainer dimensions-subcontainer">
@@ -1125,11 +1191,9 @@ class SectionDataset extends React.Component<Props, State> {
             target.formatting = formatting;
         }
 
-        if (target.local) {
-            this.updateField({field: target, groupingChanged});
-        } else {
-            this.saveAsNewField(target);
-        }
+        // A dataset field is edited through a chart-scoped `update_field`, not by creating a
+        // copy: otherwise Apply leaves the old column in place and adds a renamed duplicate.
+        this.updateField({field: target, groupingChanged});
         this.closeDialogField();
     };
 }
