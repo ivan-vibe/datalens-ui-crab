@@ -17,14 +17,25 @@ export const showSparklineInDialogField = (
     visualizationId: string | undefined,
     placeholderId: PlaceholderId | undefined,
     field?: Field,
-): boolean =>
-    visualizationId === WizardVisualizationId.FlatTable &&
-    placeholderId === PlaceholderId.FlatTableColumns &&
-    Boolean(
-        field &&
-            (SPARKLINE_TYPES.includes(field.data_type as DATASET_FIELD_TYPES) ||
-                (isNumberField(field) && isMeasureType(field))),
-    );
+): boolean => {
+    const isFlatTable =
+        visualizationId === WizardVisualizationId.FlatTable &&
+        placeholderId === PlaceholderId.FlatTableColumns;
+    // A pivot measure is a column view too: the pivot engine already builds the series per
+    // row/column, so the same settings block belongs in its field dialog.
+    const isPivotMeasure =
+        visualizationId === WizardVisualizationId.PivotTable &&
+        (placeholderId === PlaceholderId.Measures ||
+            placeholderId === PlaceholderId.PivotTableColumns ||
+            placeholderId === PlaceholderId.PivotTableRows);
+    if (!field || !(isFlatTable || isPivotMeasure)) {
+        return false;
+    }
+    if (SPARKLINE_TYPES.includes(field.data_type as DATASET_FIELD_TYPES)) {
+        return true;
+    }
+    return isNumberField(field) && isMeasureType(field);
+};
 
 export const getDefaultSparklineSettings = (): TableSparklineSettings => ({
     enabled: true,
