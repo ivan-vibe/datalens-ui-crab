@@ -85,8 +85,10 @@ export const selectIsChartSaved = createSelector(
     selectInitialPreviewHash,
     selectWidgetHash,
     selectIsDescriptionChanged,
-    (previewHash: string, initialPreviewHash: string, widgetHash: string, isDescriptionChanged) => {
+    (state: DatalensGlobalState) => Boolean(state.wizard.preview.dirty),
+    (previewHash, initialPreviewHash, widgetHash, isDescriptionChanged, dirty) => {
         return (
+            !dirty &&
             (previewHash === initialPreviewHash || previewHash === widgetHash) &&
             !isDescriptionChanged
         );

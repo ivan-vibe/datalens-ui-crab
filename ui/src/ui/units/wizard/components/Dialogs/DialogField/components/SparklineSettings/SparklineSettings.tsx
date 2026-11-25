@@ -174,61 +174,17 @@ export type SparklineDateField = {guid: string; title: string};
 export type SparklineSettingsProps = {
     state: TableSparklineSettings;
     dateFields: SparklineDateField[];
+    measureFields?: SparklineDateField[];
     datasetId?: string;
     showGranularity?: boolean;
     onUpdate: (config: Partial<TableSparklineSettings>) => void;
 };
 
 export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
-    const {state, dateFields, datasetId, showGranularity = true, onUpdate} = props;
-    // The dialog does not always carry the dataset fields, so ask the API directly: the
-    // granularity list must never be empty for a measure that can be unfolded.
-    const [fetchedFields, setFetchedFields] = React.useState<SparklineDateField[]>([]);
-    const [measures, setMeasures] = React.useState<SparklineDateField[]>([]);
-    // Dimensions from the wizard state include chart-level fields (e.g. "Order date (1)"),
-    // which the dataset /fields list does not have.
+    const {state, dateFields, measureFields, showGranularity = true, onUpdate} = props;
+    const measures = React.useMemo(() => measureFields || [], [measureFields]);
+    // Chart-level dimensions are not part of the dialog's dataset fields; keep them too.
     const wizardDimensions = useSelector(selectDimensionFields);
-    React.useEffect(() => {
-        if (!datasetId) {
-            return undefined;
-        }
-        let alive = true;
-        fetch(`/api/v1/datasets/${datasetId}/fields?_=${Date.now()}`, {
-            credentials: 'include',
-            cache: 'no-store',
-        })
-            .then((response) => (response.ok ? response.json() : null))
-            .then((body) => {
-                if (!alive || !body) {
-                    return;
-                }
-                const items: any[] = Array.isArray(body)
-                    ? body
-                    : body.fields || body.items || body.result_schema || [];
-                // Any dimension can be the granularity: a date, but also a category
-                // (`manager`, `Delivery service`, ...) — the series is then ordered by it.
-                const dates: SparklineDateField[] = items
-                    .filter((field) => field.type === 'DIMENSION' && (field.guid || field.id))
-                    .map((field) => ({
-                        guid: field.guid || field.id,
-                        title: field.title || field.name || field.guid,
-                    }));
-                setFetchedFields(dates);
-                setMeasures(
-                    items
-                        .filter((field) => field.type === 'MEASURE')
-                        .map((field) => ({
-                            guid: field.guid || field.id,
-                            title: field.title || field.name || field.guid,
-                        })),
-                );
-            })
-            .catch(() => undefined);
-        return () => {
-            alive = false;
-        };
-    }, [datasetId]);
-
     const availableDates = React.useMemo(() => {
         const map = new Map<string, SparklineDateField>();
         for (const field of [
@@ -238,7 +194,6 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                 title: field.title,
                 data_type: field.data_type,
             })),
-            ...fetchedFields,
         ]) {
             if (field.guid) {
                 map.set(field.guid, field);
@@ -254,7 +209,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
             const dateFirst = Number(isDate(right)) - Number(isDate(left));
             return dateFirst !== 0 ? dateFirst : left.title.localeCompare(right.title);
         });
-    }, [dateFields, wizardDimensions, fetchedFields]);
+    }, [dateFields, wizardDimensions]);
     const dateOptions = availableDates.map((field) => ({value: field.guid, content: field.title}));
     const defaultDateGuid = availableDates[0]?.guid;
     const hasGranularityValue =

@@ -32,6 +32,7 @@ import {
     SET_DESCRIPTION,
     SET_HIGHCHARTS_WIDGET,
     SET_UPDATES,
+    SET_CHART_DIRTY,
     UPDATE_CLIENT_CHARTS_CONFIG,
     UPDATE_PREVIEW,
 } from '../actions/preview';
@@ -70,6 +71,9 @@ export interface PreviewState {
     segments: Field[];
     shapesConfig: ShapesConfig;
     initialPreviewHash: string;
+    /** A view setting was applied this session; the chart must be savable even if the
+     * config hash happens to match (e.g. only a UI-level flag changed). */
+    dirty: boolean;
     description?: string;
 }
 
@@ -117,6 +121,7 @@ export const getInitialState = (): PreviewState => ({
     shapes: [],
     shapesConfig: {},
     initialPreviewHash: '',
+    dirty: false,
     segments: [],
 });
 
@@ -298,6 +303,12 @@ export function preview(
     action: PreviewAction | ResetWizardStoreAction,
 ): PreviewState {
     switch (action.type) {
+        case SET_CHART_DIRTY: {
+            return {
+                ...state,
+                dirty: action.dirty,
+            };
+        }
         case SET_UPDATES: {
             return {
                 ...state,
@@ -338,6 +349,7 @@ export function preview(
 
                 ...(Boolean(isInitialPreview) && {
                     initialPreviewHash: hash,
+                    dirty: false,
                 }),
             };
         }

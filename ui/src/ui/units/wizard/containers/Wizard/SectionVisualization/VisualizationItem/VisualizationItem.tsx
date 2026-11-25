@@ -52,7 +52,7 @@ import {
     updatePreviewWithRerender,
 } from 'units/wizard/actions';
 import {openHierarchyEditor} from 'units/wizard/actions/hierarchyEditor';
-import {updatePreviewAndClientChartsConfig} from 'units/wizard/actions/preview';
+import {setChartDirty, updatePreviewAndClientChartsConfig} from 'units/wizard/actions/preview';
 import {
     setColorsConfig,
     setShapesConfig,
@@ -942,6 +942,9 @@ class VisualizationItem extends React.Component<Props, State> {
         // The hash used by the "Save" button is recomputed from the wizard state, so the
         // preview must run *after* the updated items land in it; otherwise view settings
         // (sparkline, formatting) are applied visually but the chart stays "saved".
+        if (isClientSidePropertiesChanged) {
+            this.props.actions.setChartDirty(true);
+        }
         this.props.actions.updatePreviewWithRerender();
 
         this.closeDialogField();
@@ -1012,6 +1015,7 @@ const mapDispatchToProps = (dispatch: Dispatch) => {
                 removeQuickFormula,
                 updatePlaceholderSettings,
                 updateVisualizationPlaceholderItems,
+                setChartDirty,
             },
             dispatch,
         ),

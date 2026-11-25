@@ -574,6 +574,13 @@ class DialogField extends React.PureComponent<DialogFieldInnerProps, DialogField
                     }
                     dateFields={(this.props.datasetFields || [])
                         .filter((field) => field.type === 'DIMENSION')
+                        .map((field) => ({
+                            guid: field.guid,
+                            title: field.title,
+                            data_type: field.data_type,
+                        }))}
+                    measureFields={(this.props.datasetFields || [])
+                        .filter((field) => field.type === 'MEASURE')
                         .map((field) => ({guid: field.guid, title: field.title}))}
                     onUpdate={this.handleSparklineSettingsUpdate}
                 />

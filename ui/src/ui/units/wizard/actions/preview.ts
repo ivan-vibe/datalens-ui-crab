@@ -38,6 +38,7 @@ import {
 export const UPDATE_PREVIEW = Symbol('wizard/preview/UPDATE_PREVIEW');
 export const SET_HIGHCHARTS_WIDGET = Symbol('wizard/preview/SET_HIGHCHARTS_WIDGET');
 export const SET_UPDATES = Symbol('wizard/SET_UPDATES');
+export const SET_CHART_DIRTY = Symbol('wizard/SET_CHART_DIRTY');
 export const UPDATE_CLIENT_CHARTS_CONFIG = Symbol('wizard/UPDATE_CLIENT_CHARTS_CONFIG');
 export const SET_DESCRIPTION = Symbol('wizard/SET_WIZARD_DESCRIPTION');
 
@@ -66,6 +67,18 @@ interface SetUpdatesAction {
     updates: Update[];
 }
 
+
+export interface SetChartDirtyAction {
+    type: typeof SET_CHART_DIRTY;
+    dirty: boolean;
+}
+
+export function setChartDirty(dirty: boolean): SetChartDirtyAction {
+    return {
+        type: SET_CHART_DIRTY,
+        dirty,
+    };
+}
 export function setUpdates({updates}: {updates: Update[]}): SetUpdatesAction {
     return {
         type: SET_UPDATES,
@@ -292,4 +305,5 @@ export type PreviewAction =
     | SetHighchartsWidgetAction
     | SetUpdatesAction
     | UpdateClientChartsConfigAction
-    | SetDescriptionAction;
+    | SetDescriptionAction
+    | SetChartDirtyAction;
