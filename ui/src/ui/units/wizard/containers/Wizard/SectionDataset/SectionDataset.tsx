@@ -2,6 +2,7 @@ import React from 'react';
 
 import type {DropdownMenuItem, Toaster} from '@gravity-ui/uikit';
 import {Button, DropdownMenu, Icon, Loader} from '@gravity-ui/uikit';
+import {CircleCheck} from '@gravity-ui/icons';
 import type {EntryDialogues} from 'components/EntryDialogues';
 import {i18n} from 'i18n';
 import type {SDK} from 'libs';
@@ -32,6 +33,7 @@ import {DL, EntryDialogName, NavigationMinimal, URL_QUERY} from 'ui';
 import WorkbookNavigationMinimal from 'ui/components/WorkbookNavigationMinimal/WorkbookNavigationMinimal';
 import {selectDebugMode} from 'ui/store/selectors/user';
 import {matchDatasetFieldFilter} from 'ui/utils/helpers';
+import {mapFieldAvatar} from 'units/wizard/utils/mapFieldAvatar';
 import {
     CommonDataType,
     getCommonDataType,
@@ -70,6 +72,7 @@ import {
     updateDatasetByValidation,
 } from '../../../actions';
 import {setDatasetApiErrors, setHierarchies, setLinks} from '../../../actions/dataset';
+import {setVisualizationPlaceholderItems} from '../../../actions';
 import {openHierarchyEditor} from '../../../actions/hierarchyEditor';
 import {updatePreviewAndClientChartsConfig} from '../../../actions/preview';
 import {toggleNavigation} from '../../../actions/settings';
@@ -170,8 +173,9 @@ class SectionDataset extends React.Component<Props, State> {
     createField = ({field}: {field: Field}) => {
         const dataset = this.props.dataset!;
 
+        const withAvatar = mapFieldAvatar(field, dataset.dataset?.source_avatars || []);
         const preparedField = prepareFieldForCreate({
-            field,
+            field: withAvatar,
             dataset,
         });
 
@@ -192,8 +196,9 @@ class SectionDataset extends React.Component<Props, State> {
     updateField = ({field, groupingChanged}: {field: Field; groupingChanged?: boolean}) => {
         const dataset = this.props.dataset!;
 
+        const withAvatar = mapFieldAvatar(field, dataset.dataset?.source_avatars || []);
         const preparedField = prepareFieldForUpdate({
-            field,
+            field: withAvatar,
             groupingChanged,
         });
 
@@ -744,6 +749,59 @@ class SectionDataset extends React.Component<Props, State> {
         );
     };
 
+    /** One click after a dataset replacement: re-link chart fields to the current dataset. */
+    checkFields = () => {
+        const {dataset, fields, visualization, toaster} = this.props;
+        const datasetFields: Field[] = ((dataset?.dataset?.result_schema as unknown as Field[]) ||
+            (fields as unknown as Field[]) ||
+            []) as Field[];
+        const byGuid = new Set(datasetFields.map((field) => field.guid));
+        const byTitle = new Map(datasetFields.map((field) => [field.title, field]));
+        let fixed = 0;
+        const missing: string[] = [];
+        const layers: any[] = (visualization as any).layers?.length
+            ? (visualization as any).layers
+            : [visualization];
+        layers.forEach((layer: any) => {
+            (layer.placeholders || []).forEach((placeholder: any) => {
+                const items = (placeholder.items || []).map((item: Field) => {
+                    if (!item.guid || byGuid.has(item.guid)) {
+                        return item;
+                    }
+                    const match = byTitle.get(item.title);
+                    if (!match) {
+                        missing.push(item.title);
+                        return item;
+                    }
+                    fixed += 1;
+                    return {...item, ...match, local: false, conflict: undefined};
+                });
+                this.props.setVisualizationPlaceholderItems({
+                    visualization: layer,
+                    placeholder,
+                    items,
+                });
+            });
+        });
+        this.props.updatePreviewAndClientChartsConfig({});
+        if (fixed || missing.length) {
+            toaster.add({
+                title: `${i18n('wizard', 'toast_check_fields_fixed')}: ${fixed}`,
+                name: 'wizard-check-fields',
+                theme: fixed ? 'success' : 'info',
+                content: missing.length
+                    ? `${i18n('wizard', 'toast_check_fields_missing')}: ${missing.slice(0, 3).join(', ')}`
+                    : undefined,
+            });
+        } else {
+            toaster.add({
+                title: i18n('wizard', 'toast_check_fields_ok'),
+                name: 'wizard-check-fields',
+                theme: 'success',
+            });
+        }
+    };
+
     renderSections = () => {
         const {visualization, dlDebugMode} = this.props;
         let {dimensions, measures} = this.props;
@@ -808,6 +866,19 @@ class SectionDataset extends React.Component<Props, State> {
 
                         {this.renderAddButton()}
                     </div>
+                    <div className="dataset-check-fields-row">
+                        <Button
+                            view="flat"
+                            size="s"
+                            onClick={this.checkFields}
+                            title={i18n('wizard', 'button_check_fields')}
+                        >
+                            <Icon data={CircleCheck} size={14} />
+                        </Button>
+                        <span className="dataset-check-fields-label">
+                            {i18n('wizard', 'button_check_fields')}
+                        </span>
+                    </div>
                     <div className="dataset-field-type-filter">
                         {[
                             {id: 'all', key: 'field_filter_all'},
@@ -836,15 +907,40 @@ class SectionDataset extends React.Component<Props, State> {
                                 key: 'field_filter_boolean',
                                 iconType: DATASET_FIELD_TYPES.BOOLEAN,
                             },
-                        ].map((chip) => (
+                        ].map((chip) => {
+                            const active = fieldTypeFilter === chip.id;
+                            return (
                             <button
                                 key={chip.id}
                                 type="button"
                                 className={
-                                    fieldTypeFilter === chip.id
+                                    active
                                         ? 'dataset-field-type-filter__chip dataset-field-type-filter__chip_active'
                                         : 'dataset-field-type-filter__chip'
                                 }
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    height: 24,
+                                    padding: '0 10px',
+                                    borderRadius: 12,
+                                    border: `1px solid ${
+                                        active
+                                            ? 'var(--g-color-line-brand, #4fc3f7)'
+                                            : 'var(--g-color-line-generic, rgba(255,255,255,0.16))'
+                                    }`,
+                                    background: active
+                                        ? 'var(--g-color-base-selection, rgba(79,195,247,0.14))'
+                                        : 'transparent',
+                                    color: active
+                                        ? 'var(--g-color-text-brand, #4fc3f7)'
+                                        : 'var(--g-color-text-secondary, rgba(255,255,255,0.7))',
+                                    fontSize: 12,
+                                    lineHeight: '22px',
+                                    cursor: 'pointer',
+                                    whiteSpace: 'nowrap',
+                                }}
                                 onClick={() =>
                                     this.setState({
                                         fieldTypeFilter:
@@ -859,7 +955,8 @@ class SectionDataset extends React.Component<Props, State> {
                                     {i18n('wizard', chip.key)}
                                 </span>
                             </button>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
                 <div className="subcontainer dimensions-subcontainer">
@@ -1232,6 +1329,7 @@ const mapDispatchToProps = (dispatch: Dispatch) => {
     return bindActionCreators(
         {
             updatePreviewAndClientChartsConfig,
+            setVisualizationPlaceholderItems,
             fetchDataset,
             setCurrentDataset,
             removeDataset,
