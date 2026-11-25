@@ -155,6 +155,7 @@
   "label_field-not-exist": "Поле отсутствует в датасете",
   "label_field-not-exist-in-query": "Поле отсутствует в запросе",
   "label_field-title": "Название поля",
+  "label_field_filters": "Типы полей",
   "label_fields-overflow": "Установлено максимально доступное количество полей",
   "label_fill-color-type": "Тип заливки",
   "label_filter-all-values": "Все",

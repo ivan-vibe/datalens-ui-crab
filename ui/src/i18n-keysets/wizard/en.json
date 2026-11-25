@@ -155,6 +155,7 @@
   "label_field-not-exist": "Field not found in dataset",
   "label_field-not-exist-in-query": "Field not found in query",
   "label_field-title": "Field name",
+  "label_field_filters": "Field types",
   "label_fields-overflow": "The maximum number of fields is set",
   "label_fill-color-type": "Fill type",
   "label_filter-all-values": "All",

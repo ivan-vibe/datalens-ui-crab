@@ -2,7 +2,7 @@ import React from 'react';
 
 import type {DropdownMenuItem, Toaster} from '@gravity-ui/uikit';
 import {Button, DropdownMenu, Icon, Loader} from '@gravity-ui/uikit';
-import {CircleCheck} from '@gravity-ui/icons';
+import {ChevronDown, ChevronUp, CircleCheck} from '@gravity-ui/icons';
 import type {EntryDialogues} from 'components/EntryDialogues';
 import {i18n} from 'i18n';
 import type {SDK} from 'libs';
@@ -128,6 +128,7 @@ interface State {
     searchPhrase: string;
     appliedSearchPhrase: string;
     fieldTypeFilter: string;
+    fieldFiltersExpanded: boolean;
     datasetItemsLoading: boolean;
 }
 
@@ -152,6 +153,7 @@ class SectionDataset extends React.Component<Props, State> {
             searchPhrase: '',
             appliedSearchPhrase: '',
             fieldTypeFilter: 'all',
+            fieldFiltersExpanded: true,
             datasetItemsLoading: false,
         };
     }
@@ -804,6 +806,29 @@ class SectionDataset extends React.Component<Props, State> {
 
     renderSections = () => {
         const {visualization, dlDebugMode} = this.props;
+        const invalidFieldsCount = (() => {
+            const vis: any = visualization || {};
+            const layers: any[] = vis.layers?.length ? vis.layers : [vis];
+            const datasetGuids = new Set(
+                ((this.props.fields || []) as unknown as Field[]).map((field) => field.guid),
+            );
+            let count = 0;
+            layers.forEach((layer: any) =>
+                (layer.placeholders || []).forEach((placeholder: any) =>
+                    (placeholder.items || []).forEach((item: any) => {
+                        const missingInDataset =
+                            !item.local &&
+                            item.guid &&
+                            datasetGuids.size > 0 &&
+                            !datasetGuids.has(item.guid);
+                        if (item.conflict || item.valid === false || missingInDataset) {
+                            count += 1;
+                        }
+                    }),
+                ),
+            );
+            return count;
+        })();
         let {dimensions, measures} = this.props;
 
         const {searchPhrase, appliedSearchPhrase, datasetItemsLoading} = this.state;
@@ -832,7 +857,7 @@ class SectionDataset extends React.Component<Props, State> {
             );
         }
 
-        const {fieldTypeFilter} = this.state;
+        const {fieldTypeFilter, fieldFiltersExpanded} = this.state;
         if (fieldTypeFilter !== 'all') {
             const matchesType = (item: {data_type: DATASET_FIELD_TYPES}) =>
                 getCommonDataType(item.data_type) === fieldTypeFilter;
@@ -866,97 +891,131 @@ class SectionDataset extends React.Component<Props, State> {
 
                         {this.renderAddButton()}
                     </div>
-                    <div className="dataset-check-fields-row">
-                        <Button
-                            view="flat"
-                            size="s"
-                            onClick={this.checkFields}
-                            title={i18n('wizard', 'button_check_fields')}
-                        >
-                            <Icon data={CircleCheck} size={14} />
-                        </Button>
-                        <span className="dataset-check-fields-label">
-                            {i18n('wizard', 'button_check_fields')}
-                        </span>
-                    </div>
-                    <div className="dataset-field-type-filter">
-                        {[
-                            {id: 'all', key: 'field_filter_all'},
-                            {
-                                id: CommonDataType.Date,
-                                key: 'field_filter_dates',
-                                iconType: DATASET_FIELD_TYPES.DATE,
-                            },
-                            {
-                                id: CommonDataType.String,
-                                key: 'field_filter_strings',
-                                iconType: DATASET_FIELD_TYPES.STRING,
-                            },
-                            {
-                                id: CommonDataType.Number,
-                                key: 'field_filter_numbers',
-                                iconType: DATASET_FIELD_TYPES.FLOAT,
-                            },
-                            {
-                                id: CommonDataType.Geo,
-                                key: 'field_filter_geo',
-                                iconType: DATASET_FIELD_TYPES.GEOPOINT,
-                            },
-                            {
-                                id: CommonDataType.Boolean,
-                                key: 'field_filter_boolean',
-                                iconType: DATASET_FIELD_TYPES.BOOLEAN,
-                            },
-                        ].map((chip) => {
-                            const active = fieldTypeFilter === chip.id;
-                            return (
+                    <div className="dataset-field-filters">
+                        <div className="dataset-field-filters__header">
                             <button
-                                key={chip.id}
                                 type="button"
-                                className={
-                                    active
-                                        ? 'dataset-field-type-filter__chip dataset-field-type-filter__chip_active'
-                                        : 'dataset-field-type-filter__chip'
-                                }
-                                style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                    height: 24,
-                                    padding: '0 10px',
-                                    borderRadius: 12,
-                                    border: `1px solid ${
-                                        active
-                                            ? 'var(--g-color-line-brand, #4fc3f7)'
-                                            : 'var(--g-color-line-generic, rgba(255,255,255,0.16))'
-                                    }`,
-                                    background: active
-                                        ? 'var(--g-color-base-selection, rgba(79,195,247,0.14))'
-                                        : 'transparent',
-                                    color: active
-                                        ? 'var(--g-color-text-brand, #4fc3f7)'
-                                        : 'var(--g-color-text-secondary, rgba(255,255,255,0.7))',
-                                    fontSize: 12,
-                                    lineHeight: '22px',
-                                    cursor: 'pointer',
-                                    whiteSpace: 'nowrap',
-                                }}
+                                className="dataset-field-filters__toggle"
                                 onClick={() =>
                                     this.setState({
-                                        fieldTypeFilter:
-                                            fieldTypeFilter === chip.id ? 'all' : chip.id,
+                                        fieldFiltersExpanded: !fieldFiltersExpanded,
                                     })
                                 }
                             >
-                                {chip.iconType ? (
-                                    <Icon data={getIconForDataType(chip.iconType)} size={12} />
-                                ) : null}
-                                <span className="dataset-field-type-filter__text">
-                                    {i18n('wizard', chip.key)}
-                                </span>
+                                <Icon
+                                    data={fieldFiltersExpanded ? ChevronUp : ChevronDown}
+                                    size={14}
+                                />
+                                <span>{i18n('wizard', 'label_field_filters')}</span>
                             </button>
-                            );
-                        })}
+                            <Button
+                                view="outlined"
+                                size="s"
+                                onClick={this.checkFields}
+                                title={i18n('wizard', 'button_check_fields')}
+                                style={
+                                    invalidFieldsCount
+                                        ? {
+                                              borderColor: 'rgba(255, 89, 89, 0.55)',
+                                              color: '#ff9b9b',
+                                              background: 'rgba(255, 89, 89, 0.12)',
+                                          }
+                                        : undefined
+                                }
+                            >
+                                <Icon data={CircleCheck} size={14} />
+                                <span className="dataset-field-filters__check-text">
+                                    {i18n('wizard', 'button_check_fields')}
+                                </span>
+                                {invalidFieldsCount ? (
+                                    <span className="dataset-field-filters__badge">
+                                        {invalidFieldsCount}
+                                    </span>
+                                ) : null}
+                            </Button>
+                        </div>
+                        {fieldFiltersExpanded ? (
+                            <div className="dataset-field-type-filter">
+                                {[
+                                    {id: 'all', key: 'field_filter_all'},
+                                    {
+                                        id: CommonDataType.Date,
+                                        key: 'field_filter_dates',
+                                        iconType: DATASET_FIELD_TYPES.DATE,
+                                    },
+                                    {
+                                        id: CommonDataType.String,
+                                        key: 'field_filter_strings',
+                                        iconType: DATASET_FIELD_TYPES.STRING,
+                                    },
+                                    {
+                                        id: CommonDataType.Number,
+                                        key: 'field_filter_numbers',
+                                        iconType: DATASET_FIELD_TYPES.FLOAT,
+                                    },
+                                    {
+                                        id: CommonDataType.Geo,
+                                        key: 'field_filter_geo',
+                                        iconType: DATASET_FIELD_TYPES.GEOPOINT,
+                                    },
+                                    {
+                                        id: CommonDataType.Boolean,
+                                        key: 'field_filter_boolean',
+                                        iconType: DATASET_FIELD_TYPES.BOOLEAN,
+                                    },
+                                ].map((chip) => {
+                                    const active = fieldTypeFilter === chip.id;
+                                    return (
+                                        <button
+                                            key={chip.id}
+                                            type="button"
+                                            className="dataset-field-type-filter__chip"
+                                            style={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: 6,
+                                                height: 26,
+                                                padding: '0 12px',
+                                                borderRadius: 13,
+                                                border: `1px solid ${
+                                                    active
+                                                        ? 'rgba(91, 156, 246, 0.7)'
+                                                        : 'rgba(255, 255, 255, 0.16)'
+                                                }`,
+                                                background: active
+                                                    ? 'rgba(91, 156, 246, 0.16)'
+                                                    : 'transparent',
+                                                color: active
+                                                    ? '#8ab9ff'
+                                                    : 'rgba(255, 255, 255, 0.72)',
+                                                fontSize: 12,
+                                                lineHeight: '24px',
+                                                cursor: 'pointer',
+                                                whiteSpace: 'nowrap',
+                                            }}
+                                            onClick={() =>
+                                                this.setState({
+                                                    fieldTypeFilter:
+                                                        fieldTypeFilter === chip.id
+                                                            ? 'all'
+                                                            : chip.id,
+                                                })
+                                            }
+                                        >
+                                            {chip.iconType ? (
+                                                <Icon
+                                                    data={getIconForDataType(chip.iconType)}
+                                                    size={12}
+                                                />
+                                            ) : null}
+                                            <span className="dataset-field-type-filter__text">
+                                                {i18n('wizard', chip.key)}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ) : null}
                     </div>
                 </div>
                 <div className="subcontainer dimensions-subcontainer">
