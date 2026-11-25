@@ -127,7 +127,7 @@ interface State {
     dialogMultidatasetInitedDataset: Dataset | undefined;
     searchPhrase: string;
     appliedSearchPhrase: string;
-    fieldTypeFilter: string;
+    fieldTypeFilters: string[];
     fieldFiltersExpanded: boolean;
     datasetItemsLoading: boolean;
 }
@@ -152,7 +152,7 @@ class SectionDataset extends React.Component<Props, State> {
             dialogMultidatasetInitedDataset: undefined,
             searchPhrase: '',
             appliedSearchPhrase: '',
-            fieldTypeFilter: 'all',
+            fieldTypeFilters: [],
             fieldFiltersExpanded: true,
             datasetItemsLoading: false,
         };
@@ -757,47 +757,71 @@ class SectionDataset extends React.Component<Props, State> {
         const datasetFields: Field[] = ((dataset?.dataset?.result_schema as unknown as Field[]) ||
             (fields as unknown as Field[]) ||
             []) as Field[];
-        const byGuid = new Set(datasetFields.map((field) => field.guid));
-        const byTitle = new Map(datasetFields.map((field) => [field.title, field]));
+        // Titles are compared liberally: chart items may keep brackets or the validation
+        // emoji that the wizard adds (`[Название ключа] ✅` vs `Название ключа`).
+        const normalize = (title: string) =>
+            String(title || '')
+                .replace(/[\[\]]/g, '')
+                .replace(/[✅⚠️❌]/g, '')
+                .trim()
+                .toLowerCase();
+        const byGuid = new Map(datasetFields.map((field) => [field.guid, field]));
+        const byTitle = new Map(datasetFields.map((field) => [normalize(field.title), field]));
         let fixed = 0;
         const missing: string[] = [];
-        const layers: any[] = (visualization as any).layers?.length
+        const layers: any[] = (visualization as any)?.layers?.length
             ? (visualization as any).layers
             : [visualization];
         layers.forEach((layer: any) => {
-            (layer.placeholders || []).forEach((placeholder: any) => {
+            (layer?.placeholders || []).forEach((placeholder: any) => {
+                let changed = false;
                 const items = (placeholder.items || []).map((item: Field) => {
-                    if (!item.guid || byGuid.has(item.guid)) {
+                    if ((item as unknown as {type?: string}).type === 'PSEUDO') {
                         return item;
                     }
-                    const match = byTitle.get(item.title);
-                    if (!match) {
+                    const resolved =
+                        (item.guid && byGuid.get(item.guid)) ||
+                        byTitle.get(normalize(item.title));
+                    if (!resolved) {
                         missing.push(item.title);
                         return item;
                     }
+                    changed = true;
                     fixed += 1;
-                    return {...item, ...match, local: false, conflict: undefined};
+                    const next = {
+                        ...item,
+                        ...resolved,
+                        datasetId: dataset?.id,
+                        local: false,
+                        conflict: undefined,
+                        undragable: false,
+                        valid: true,
+                    } as Field & {conflict?: string; undragable?: boolean};
+                    delete next.conflict;
+                    delete next.undragable;
+                    return next;
                 });
-                this.props.setVisualizationPlaceholderItems({
-                    visualization: layer,
-                    placeholder,
-                    items,
-                });
+                if (changed) {
+                    this.props.setVisualizationPlaceholderItems({
+                        visualization: layer,
+                        placeholder,
+                        items,
+                    });
+                }
             });
         });
         this.props.updatePreviewAndClientChartsConfig({});
-        if (fixed || missing.length) {
+        if (missing.length) {
             toaster.add({
-                title: `${i18n('wizard', 'toast_check_fields_fixed')}: ${fixed}`,
+                title: `${i18n('wizard', 'toast_check_fields_missing')}: ${missing.length}`,
                 name: 'wizard-check-fields',
-                theme: fixed ? 'success' : 'info',
-                content: missing.length
-                    ? `${i18n('wizard', 'toast_check_fields_missing')}: ${missing.slice(0, 3).join(', ')}`
-                    : undefined,
+                theme: 'danger',
+                content: `${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''}`,
+                autoHiding: 8000,
             });
         } else {
             toaster.add({
-                title: i18n('wizard', 'toast_check_fields_ok'),
+                title: `${i18n('wizard', 'toast_check_fields_fixed')}: ${fixed}`,
                 name: 'wizard-check-fields',
                 theme: 'success',
             });
@@ -857,10 +881,10 @@ class SectionDataset extends React.Component<Props, State> {
             );
         }
 
-        const {fieldTypeFilter, fieldFiltersExpanded} = this.state;
-        if (fieldTypeFilter !== 'all') {
+        const {fieldTypeFilters, fieldFiltersExpanded} = this.state;
+        if (fieldTypeFilters.length) {
             const matchesType = (item: {data_type: DATASET_FIELD_TYPES}) =>
-                getCommonDataType(item.data_type) === fieldTypeFilter;
+                fieldTypeFilters.includes(getCommonDataType(item.data_type));
             dimensions = dimensions.filter(matchesType);
             measures = measures.filter(matchesType);
         }
@@ -964,7 +988,10 @@ class SectionDataset extends React.Component<Props, State> {
                                         iconType: DATASET_FIELD_TYPES.BOOLEAN,
                                     },
                                 ].map((chip) => {
-                                    const active = fieldTypeFilter === chip.id;
+                                    const active =
+                                        chip.id === 'all'
+                                            ? fieldTypeFilters.length === 0
+                                            : fieldTypeFilters.includes(chip.id);
                                     return (
                                         <button
                                             key={chip.id}
@@ -994,11 +1021,17 @@ class SectionDataset extends React.Component<Props, State> {
                                                 whiteSpace: 'nowrap',
                                             }}
                                             onClick={() =>
-                                                this.setState({
-                                                    fieldTypeFilter:
-                                                        fieldTypeFilter === chip.id
-                                                            ? 'all'
-                                                            : chip.id,
+                                                this.setState(({fieldTypeFilters: current}) => {
+                                                    if (chip.id === 'all') {
+                                                        return {fieldTypeFilters: []};
+                                                    }
+                                                    return {
+                                                        fieldTypeFilters: current.includes(chip.id)
+                                                            ? current.filter(
+                                                                  (id) => id !== chip.id,
+                                                              )
+                                                            : [...current, chip.id],
+                                                    };
                                                 })
                                             }
                                         >
