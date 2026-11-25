@@ -1,6 +1,6 @@
 import {DATASET_FIELD_TYPES, PlaceholderId, WizardVisualizationId} from 'shared';
 
-import {showSparklineInDialogField} from '../sparklineSettings';
+import {getDefaultSparklineSettings, showSparklineInDialogField} from '../sparklineSettings';
 
 jest.mock('shared', () => ({
     ...jest.requireActual('shared'),
@@ -43,5 +43,11 @@ describe('showSparklineInDialogField', () => {
                 dimension,
             ),
         ).toBe(false);
+    });
+
+    it('does not enable the sparkline for a new measure', () => {
+        const defaults = getDefaultSparklineSettings();
+        expect(defaults.enabled).toBe(false);
+        expect(defaults.dateGuid).toBeUndefined();
     });
 });

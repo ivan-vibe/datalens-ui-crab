@@ -236,6 +236,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
             ...(wizardDimensions || []).map((field: any) => ({
                 guid: field.guid,
                 title: field.title,
+                data_type: field.data_type,
             })),
             ...fetchedFields,
         ]) {
@@ -243,17 +244,45 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                 map.set(field.guid, field);
             }
         }
-        return Array.from(map.values());
+        // Date fields first: a measure's sparkline defaults to a real date, and a string
+        // dimension (`ID РК`) is only chosen deliberately as a category granularity.
+        const isDate = (field: SparklineDateField) =>
+            ['date', 'datetime', 'genericdatetime', 'datetimetz'].includes(
+                String((field as {data_type?: string}).data_type || '').toLowerCase(),
+            );
+        return Array.from(map.values()).sort((left, right) => {
+            const dateFirst = Number(isDate(right)) - Number(isDate(left));
+            return dateFirst !== 0 ? dateFirst : left.title.localeCompare(right.title);
+        });
     }, [dateFields, wizardDimensions, fetchedFields]);
     const dateOptions = availableDates.map((field) => ({value: field.guid, content: field.title}));
+    const defaultDateGuid = availableDates[0]?.guid;
+    const hasGranularityValue =
+        Boolean(state.dateGuid) && dateOptions.some((option) => option.value === state.dateGuid);
 
     // Never leave the granularity looking "disabled": as soon as the dates are known,
     // default to the first one.
     React.useEffect(() => {
-        if (state.enabled && !state.dateGuid && showGranularity && availableDates[0]) {
-            onUpdate({dateGuid: availableDates[0].guid});
+        if (!state.enabled || !showGranularity || !defaultDateGuid) {
+            return;
         }
-    }, [state.enabled, state.dateGuid, showGranularity, availableDates, onUpdate]);
+        // Never keep a granularity that is not among the chart's fields any more: that is
+        // how `ID РК` (a string) ended up in `dateGuid` and the sparkline looked broken.
+        if (!state.dateGuid || !dateOptions.some((option) => option.value === state.dateGuid)) {
+            onUpdate({
+                dateGuid: defaultDateGuid,
+                granularityTitle: availableDates[0]?.title,
+            });
+        }
+    }, [
+        state.enabled,
+        state.dateGuid,
+        showGranularity,
+        defaultDateGuid,
+        dateOptions,
+        availableDates,
+        onUpdate,
+    ]);
 
     return (
         <div className={b()}>
@@ -264,8 +293,12 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         checked={state.enabled}
                         onUpdate={(enabled) =>
                             onUpdate(
-                                enabled && !state.dateGuid && availableDates[0]
-                                    ? {enabled, dateGuid: availableDates[0].guid}
+                                enabled && (!state.dateGuid || !hasGranularityValue) && defaultDateGuid
+                                    ? {
+                                          enabled,
+                                          dateGuid: defaultDateGuid,
+                                          granularityTitle: availableDates[0]?.title,
+                                      }
                                     : {enabled},
                             )
                         }
@@ -279,7 +312,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                             title={i18n('wizard', 'sparkline_granularity')}
                             setting={
                                 <Select
-                                    value={state.dateGuid ? [state.dateGuid] : []}
+                                    value={hasGranularityValue ? [state.dateGuid as string] : []}
                                     options={dateOptions}
                                     placeholder={i18n('wizard', 'sparkline_granularity_placeholder')}
                                     onUpdate={(value) => {

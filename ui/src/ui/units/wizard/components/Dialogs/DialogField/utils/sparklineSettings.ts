@@ -38,7 +38,9 @@ export const showSparklineInDialogField = (
 };
 
 export const getDefaultSparklineSettings = (): TableSparklineSettings => ({
-    enabled: true,
+    // A new measure must not arrive with the sparkline already on: it used to inherit
+    // `enabled` from the previous measure, together with a possibly wrong granularity.
+    enabled: false,
     kind: 'bars' as SparklineKind,
     colors: ['#E57BC0'],
     height: 30,
