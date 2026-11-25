@@ -508,15 +508,44 @@ export function actualizeUpdates({
         return acc;
     }, {});
 
-    return updates.filter((update: Update) => {
-        const field = update.field;
-        const key = getFieldKey(field);
+    // A dataset replacement assigns new ids, while the chart's `updates` keep the old
+    // `datasetId`. Match by `guid` alone in that case (and pin the field to the current
+    // dataset) — otherwise every update is dropped on load and the field loses its
+    // formatting/sparkline settings.
+    const currentDatasetId =
+        sectionDatasetFields.find((field) => field.datasetId)?.datasetId ||
+        placeholdersItems.find((field: Field) => field.datasetId)?.datasetId;
+    const datasetGuids = new Set(sectionDatasetFields.map((field) => field.guid));
+    const visualizationGuids = new Set(placeholdersItems.map((field: Field) => field.guid));
 
-        return (
-            (sectionDatasetFieldsGuids[key] && isFieldVisible(field as Field)) ||
-            sectionVisualizationFields[key]
-        );
-    });
+    return updates
+        .map((update: Update) => {
+            const field = update.field;
+            const key = getFieldKey(field);
+            if (sectionDatasetFieldsGuids[key] || sectionVisualizationFields[key]) {
+                return update;
+            }
+            if (
+                field.guid &&
+                (datasetGuids.has(field.guid) || visualizationGuids.has(field.guid))
+            ) {
+                if (currentDatasetId && field.datasetId !== currentDatasetId) {
+                    field.datasetId = currentDatasetId;
+                }
+                return update;
+            }
+            return null;
+        })
+        .filter((update): update is Update => {
+            if (!update) {
+                return false;
+            }
+            const field = update.field;
+            return Boolean(
+                isFieldVisible(field as Field) ||
+                    sectionVisualizationFields[getFieldKey(field)],
+            );
+        });
 }
 
 function sorterByLowerCase(a: Field, b: Field) {
