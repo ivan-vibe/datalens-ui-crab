@@ -3,7 +3,7 @@ import React from 'react';
 import {Select, Switch, TextInput} from '@gravity-ui/uikit';
 import {i18n} from 'i18n';
 import {useSelector} from 'react-redux';
-import {selectDimensionFields} from 'ui/units/wizard/selectors/dataset';
+import {selectDimensionFields, selectMeasures} from 'ui/units/wizard/selectors/dataset';
 import block from 'bem-cn-lite';
 import type {SparklineKind, TableSparklineSettings} from 'shared';
 
@@ -182,7 +182,24 @@ export type SparklineSettingsProps = {
 
 export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
     const {state, dateFields, measureFields, showGranularity = true, onUpdate} = props;
-    const measures = React.useMemo(() => measureFields || [], [measureFields]);
+    const wizardMeasures = useSelector(selectMeasures);
+    // Layer 2 can be any measure of the chart, including chart-level (local) fields that the
+    // dataset schema does not contain.
+    const measures = React.useMemo(() => {
+        const map = new Map<string, SparklineDateField>();
+        for (const field of [
+            ...(measureFields || []),
+            ...(wizardMeasures || []).map((field: any) => ({
+                guid: field.guid,
+                title: field.fakeTitle || field.title,
+            })),
+        ]) {
+            if (field.guid && !map.has(field.guid)) {
+                map.set(field.guid, field);
+            }
+        }
+        return Array.from(map.values());
+    }, [measureFields, wizardMeasures]);
     // Chart-level dimensions are not part of the dialog's dataset fields; keep them too.
     const wizardDimensions = useSelector(selectDimensionFields);
     const availableDates = React.useMemo(() => {

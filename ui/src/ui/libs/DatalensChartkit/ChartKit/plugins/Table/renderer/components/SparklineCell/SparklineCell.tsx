@@ -102,6 +102,10 @@ const deltaPercent = (values: number[], index: number): number | null => {
     return ((current - previous) / Math.abs(previous)) * 100;
 };
 
+/** Internal `title-<guid>` placeholders must never reach the tooltip. */
+const displayName = (name?: string): string | undefined =>
+    name && !name.startsWith('title-') ? name : undefined;
+
 const toPoints = (raw: unknown): number[] => {
     if (Array.isArray(raw)) {
         return raw.map(Number).filter((value) => Number.isFinite(value));
@@ -474,7 +478,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                           </div>
                           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                               <span style={{width: 9, height: 9, borderRadius: 2, background: options.layer1Color ?? colors[0]}} />
-                              <span style={{flex: 1, opacity: 0.9}}>{options.name ?? i18n('wizard', 'sparkline_tooltip_value')}{options.granularityTitle ? ` · ${options.granularityTitle}` : ''}</span>
+                              <span style={{flex: 1, opacity: 0.9}}>{displayName(options.name) ?? i18n('wizard', 'sparkline_tooltip_value')}</span>
                               <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
                                   {formatValue(points[hover.index], options.formatting)}
                               </span>
@@ -501,7 +505,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                           {secondaryIndexAt(hover.index) >= 0 ? (
                               <div style={{display: 'flex', alignItems: 'center', gap: 8, marginTop: 6}}>
                                   <span style={{width: 9, height: 9, borderRadius: 2, background: options.layer2Color ?? colors[1]}} />
-                                  <span style={{flex: 1, opacity: 0.9}}>{options.secondaryTitle ?? i18n('wizard', 'sparkline_tooltip_layer2')}{(options.secondaryDateTitle ?? options.granularityTitle) ? ` · ${options.secondaryDateTitle ?? options.granularityTitle}` : ''}</span>
+                                  <span style={{flex: 1, opacity: 0.9}}>{displayName(options.secondaryTitle) ?? i18n('wizard', 'sparkline_tooltip_layer2')}</span>
                                   <span style={{fontVariantNumeric: 'tabular-nums', fontWeight: 500}}>
                                       {formatValue(secondary[secondaryIndexAt(hover.index)], options.formatting)}
                                   </span>
