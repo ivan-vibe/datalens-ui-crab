@@ -2,7 +2,7 @@ import React from 'react';
 
 import type {DropdownMenuItem, Toaster} from '@gravity-ui/uikit';
 import {Button, DropdownMenu, Icon, Loader} from '@gravity-ui/uikit';
-import {ChevronDown, ChevronUp, CircleCheck} from '@gravity-ui/icons';
+import {ChevronDown, ChevronUp, CircleCheck, Xmark} from '@gravity-ui/icons';
 import type {EntryDialogues} from 'components/EntryDialogues';
 import {i18n} from 'i18n';
 import type {SDK} from 'libs';
@@ -74,7 +74,7 @@ import {
 import {setDatasetApiErrors, setHierarchies, setLinks} from '../../../actions/dataset';
 import {setVisualizationPlaceholderItems} from '../../../actions';
 import {openHierarchyEditor} from '../../../actions/hierarchyEditor';
-import {updatePreviewAndClientChartsConfig} from '../../../actions/preview';
+import {setUpdates, updatePreviewAndClientChartsConfig} from '../../../actions/preview';
 import {toggleNavigation} from '../../../actions/settings';
 import DNDContainer from '../../../components/DND/DNDContainer';
 import DatasetSelect from '../../../components/DatasetSelect/DatasetSelect';
@@ -129,6 +129,19 @@ interface State {
     appliedSearchPhrase: string;
     fieldTypeFilters: string[];
     fieldFiltersExpanded: boolean;
+    lastCheckedFields: Field[];
+    fieldProblems: Array<{
+        kind?: 'item' | 'formula';
+        layerIndex?: number;
+        placeholderId?: string;
+        placeholderTitle?: string;
+        index?: number;
+        title: string;
+        dataType?: string;
+        guid?: string;
+        missingRefs?: string[];
+        updateIndex?: number;
+    }> | null;
     datasetItemsLoading: boolean;
 }
 
@@ -153,7 +166,9 @@ class SectionDataset extends React.Component<Props, State> {
             searchPhrase: '',
             appliedSearchPhrase: '',
             fieldTypeFilters: [],
-            fieldFiltersExpanded: true,
+            fieldFiltersExpanded: false,
+            fieldProblems: null,
+            lastCheckedFields: [],
             datasetItemsLoading: false,
         };
     }
@@ -751,14 +766,174 @@ class SectionDataset extends React.Component<Props, State> {
         );
     };
 
+    private getVisualizationLayers(): any[] {
+        const vis: any = this.props.visualization || {};
+        return vis.layers?.length ? vis.layers : [vis];
+    }
+
+    private datasetFieldsForRepair(): Field[] {
+        if (this.state.lastCheckedFields?.length) {
+            return this.state.lastCheckedFields;
+        }
+        const {dataset, fields} = this.props;
+        // Never fall back to the extended wizard list: it contains the chart's own local
+        // fields, so a deleted dataset field would look present and the check would pass.
+        const schema = dataset?.dataset?.result_schema as unknown as Field[] | undefined;
+        if (schema?.length) {
+            return schema;
+        }
+        return ((fields as unknown as Field[]) || []).filter(
+            (field) => !(field as unknown as {local?: boolean}).local,
+        );
+    }
+
+    /** The dataset schema from the server, never the cached redux copy. */
+    private async fetchDatasetFields(datasetId: string): Promise<Field[]> {
+        try {
+            const response = await fetch(`/api/v1/datasets/${datasetId}/fields?_=${Date.now()}`, {
+                credentials: 'include',
+                cache: 'no-store',
+            });
+            if (!response.ok) {
+                return [];
+            }
+            const data = await response.json();
+            const fields = (data.fields || data.result?.fields || []) as Field[];
+            return fields.map((field) => ({
+                ...field,
+                guid: field.guid || (field as unknown as {id?: string}).id || '',
+            }));
+        } catch {
+            return [];
+        }
+    }
+
+    private collectFieldProblems(datasetFields: Field[]) {
+        const byGuid = new Set(datasetFields.map((field) => field.guid));
+        const problems: NonNullable<State['fieldProblems']> = [];
+        this.getVisualizationLayers().forEach((layer, layerIndex) => {
+            (layer?.placeholders || []).forEach((placeholder: any) => {
+                (placeholder.items || []).forEach((item: any, index: number) => {
+                    if (item.type === 'PSEUDO' || item.local) {
+                        return;
+                    }
+                    if (!item.guid || !byGuid.has(item.guid)) {
+                        problems.push({
+                            layerIndex,
+                            placeholderId: placeholder.id,
+                            placeholderTitle: placeholder.title || placeholder.id,
+                            index,
+                            title: item.title,
+                            dataType: item.data_type,
+                        });
+                    }
+                });
+            });
+        });
+        return problems;
+    }
+
+    private applyProblems(nextProblems: NonNullable<State['fieldProblems']> | null) {
+        this.setState({fieldProblems: nextProblems});
+        this.props.updatePreviewAndClientChartsConfig({});
+    }
+
+    private removeProblemItem = (problem: NonNullable<State['fieldProblems']>[number]) => {
+        if (problem.kind === 'formula') {
+            const updates = ((this.props.updates || []) as Array<unknown>).filter(
+                (_item, index) => index !== problem.updateIndex,
+            );
+            this.props.setUpdates({updates: updates as never});
+            this.getVisualizationLayers().forEach((layer) => {
+                (layer?.placeholders || []).forEach((placeholder: any) => {
+                    const items = (placeholder.items || []).filter(
+                        (item: any) => item.guid !== problem.guid,
+                    );
+                    if (items.length !== (placeholder.items || []).length) {
+                        this.props.setVisualizationPlaceholderItems({
+                            visualization: layer,
+                            placeholder,
+                            items,
+                        });
+                    }
+                });
+            });
+            const remaining = (this.state.fieldProblems || []).filter((item) => item !== problem);
+            this.applyProblems(remaining.length ? remaining : null);
+            return;
+        }
+        const layers = this.getVisualizationLayers();
+        const layer = layers[problem.layerIndex ?? -1];
+        const placeholder = (layer?.placeholders || []).find(
+            (item: any) => item.id === problem.placeholderId,
+        );
+        if (!placeholder) {
+            return;
+        }
+        const items = (placeholder.items || []).filter(
+            (_: unknown, index: number) => index !== problem.index,
+        );
+        this.props.setVisualizationPlaceholderItems({
+            visualization: layer,
+            placeholder,
+            items,
+        });
+        const datasetFields = this.datasetFieldsForRepair();
+        // `setVisualizationPlaceholderItems` is async through connect; the local model is
+        // already updated, so filter the current list by the removed position.
+        const remaining = (this.state.fieldProblems || [])
+            .filter(
+                (item) =>
+                    item.layerIndex !== problem.layerIndex ||
+                    item.placeholderId !== problem.placeholderId,
+            )
+            .map((item) =>
+                item.layerIndex === problem.layerIndex &&
+                item.placeholderId === problem.placeholderId &&
+                (item.index ?? 0) > (problem.index ?? 0)
+                    ? {...item, index: (item.index ?? 1) - 1}
+                    : item,
+            );
+        this.applyProblems(remaining.length ? remaining : this.collectFieldProblems(datasetFields));
+    };
+
+    private replaceProblemItem = (
+        problem: NonNullable<State['fieldProblems']>[number],
+        replacement: Field,
+    ) => {
+        const layers = this.getVisualizationLayers();
+        const layer = layers[problem.layerIndex ?? -1];
+        const placeholder = (layer?.placeholders || []).find(
+            (item: any) => item.id === problem.placeholderId,
+        );
+        if (!placeholder) {
+            return;
+        }
+        const items = (placeholder.items || []).map((item: Field, index: number) =>
+            index === problem.index
+                ? {...item, ...replacement, datasetId: this.props.dataset?.id, local: false}
+                : item,
+        );
+        this.props.setVisualizationPlaceholderItems({
+            visualization: layer,
+            placeholder,
+            items,
+        });
+        const remaining = (this.state.fieldProblems || []).filter(
+            (item) =>
+                item.layerIndex !== problem.layerIndex ||
+                item.placeholderId !== problem.placeholderId ||
+                item.index !== problem.index,
+        );
+        this.applyProblems(remaining.length ? remaining : null);
+    };
+
     /** One click after a dataset replacement: re-link chart fields to the current dataset. */
-    checkFields = () => {
-        const {dataset, fields, visualization, toaster} = this.props;
-        const datasetFields: Field[] = ((dataset?.dataset?.result_schema as unknown as Field[]) ||
-            (fields as unknown as Field[]) ||
-            []) as Field[];
-        // Titles are compared liberally: chart items may keep brackets or the validation
-        // emoji that the wizard adds (`[Название ключа] ✅` vs `Название ключа`).
+    checkFields = async () => {
+        const datasetId = this.props.dataset?.id;
+        const freshFields = datasetId ? await this.fetchDatasetFields(datasetId) : [];
+        const datasetFields = freshFields.length ? freshFields : this.datasetFieldsForRepair();
+        this.setState({lastCheckedFields: datasetFields});
         const normalize = (title: string) =>
             String(title || '')
                 .replace(/[\[\]]/g, '')
@@ -767,31 +942,65 @@ class SectionDataset extends React.Component<Props, State> {
                 .toLowerCase();
         const byGuid = new Map(datasetFields.map((field) => [field.guid, field]));
         const byTitle = new Map(datasetFields.map((field) => [normalize(field.title), field]));
+        const titleSet = new Set(datasetFields.map((field) => normalize(field.title)));
         let fixed = 0;
-        const missing: string[] = [];
-        const layers: any[] = (visualization as any)?.layers?.length
-            ? (visualization as any).layers
-            : [visualization];
-        layers.forEach((layer: any) => {
+        const problems: NonNullable<State['fieldProblems']> = [];
+        this.getVisualizationLayers().forEach((layer, layerIndex) => {
             (layer?.placeholders || []).forEach((placeholder: any) => {
-                let changed = false;
-                const items = (placeholder.items || []).map((item: Field) => {
+                const items = (placeholder.items || []).map((item: Field, index: number) => {
                     if ((item as unknown as {type?: string}).type === 'PSEUDO') {
                         return item;
+                    }
+                    if (item.local) {
+                        const sourceName = normalize(
+                            (item as unknown as {source?: string}).source || item.title,
+                        );
+                        if (!sourceName || !titleSet.has(sourceName)) {
+                            problems.push({
+                                layerIndex,
+                                placeholderId: placeholder.id,
+                                placeholderTitle: placeholder.title || placeholder.id,
+                                index,
+                                title: item.title,
+                                dataType: item.data_type,
+                            });
+                            return item;
+                        }
                     }
                     const resolved =
                         (item.guid && byGuid.get(item.guid)) ||
                         byTitle.get(normalize(item.title));
                     if (!resolved) {
-                        missing.push(item.title);
+                        problems.push({
+                            layerIndex,
+                            placeholderId: placeholder.id,
+                            placeholderTitle: placeholder.title || placeholder.id,
+                            index,
+                            title: item.title,
+                            dataType: item.data_type,
+                        });
                         return item;
                     }
-                    changed = true;
+                    const resolvedItem = resolved as Field;
+                    const changed =
+                        item.guid !== resolvedItem.guid ||
+                        item.title !== resolvedItem.title ||
+                        item.data_type !== resolvedItem.data_type ||
+                        item.aggregation !== resolvedItem.aggregation ||
+                        item.local === true ||
+                        Boolean(
+                            (item as unknown as {conflict?: unknown}).conflict ||
+                                (item as unknown as {undragable?: unknown}).undragable ||
+                                item.valid === false,
+                        );
+                    if (!changed) {
+                        return item;
+                    }
                     fixed += 1;
                     const next = {
                         ...item,
-                        ...resolved,
-                        datasetId: dataset?.id,
+                        ...resolvedItem,
+                        datasetId: this.props.dataset?.id,
                         local: false,
                         conflict: undefined,
                         undragable: false,
@@ -801,32 +1010,129 @@ class SectionDataset extends React.Component<Props, State> {
                     delete next.undragable;
                     return next;
                 });
-                if (changed) {
-                    this.props.setVisualizationPlaceholderItems({
-                        visualization: layer,
-                        placeholder,
-                        items,
-                    });
-                }
+                this.props.setVisualizationPlaceholderItems({
+                    visualization: layer,
+                    placeholder,
+                    items,
+                });
             });
         });
+        // Local formulas may reference dataset fields that no longer exist (`[Продажа]`).
+        // Those fields cannot be re-linked, so they are reported with the missing names.
+        const updateFields = (this.props.updates || []) as Array<{action?: string; field?: any}>;
+        updateFields.forEach((update, updateIndex) => {
+            const field = update.field;
+            if (!field || (update.action !== 'add_field' && update.action !== 'update_field')) {
+                return;
+            }
+            const refs = [...String(field.formula || '').matchAll(/\[([^\]]+)\]/g)]
+                .map((match) => normalize(match[1]))
+                .filter((ref) => ref && !titleSet.has(ref));
+            if (refs.length) {
+                problems.push({
+                    kind: 'formula',
+                    title: field.title || field.formula,
+                    guid: field.guid,
+                    missingRefs: refs,
+                    updateIndex,
+                });
+            }
+        });
         this.props.updatePreviewAndClientChartsConfig({});
-        if (missing.length) {
-            toaster.add({
-                title: `${i18n('wizard', 'toast_check_fields_missing')}: ${missing.length}`,
-                name: 'wizard-check-fields',
-                theme: 'danger',
-                content: `${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''}`,
-                autoHiding: 8000,
-            });
+        if (problems.length) {
+            this.setState({fieldProblems: problems});
         } else {
-            toaster.add({
-                title: `${i18n('wizard', 'toast_check_fields_fixed')}: ${fixed}`,
+            this.setState({fieldProblems: null});
+            this.props.toaster.add({
+                title: fixed
+                    ? `${i18n('wizard', 'toast_check_fields_fixed')}: ${fixed}`
+                    : i18n('wizard', 'toast_nothing_to_fix'),
                 name: 'wizard-check-fields',
                 theme: 'success',
             });
         }
     };
+
+    renderFieldProblemsDialog() {
+        const problems = this.state.fieldProblems || [];
+        const datasetFields = this.datasetFieldsForRepair();
+        if (!problems.length) {
+            return null;
+        }
+        return (
+            <div className="dataset-problems">
+                <div className="dataset-problems__card">
+                    <div className="dataset-problems__header">
+                        <span>
+                            {i18n('wizard', 'label_missing_fields_title')}: {problems.length}
+                        </span>
+                        <button
+                            type="button"
+                            className="dataset-problems__close"
+                            onClick={() => this.setState({fieldProblems: null})}
+                        >
+                            <Icon data={Xmark} size={16} />
+                        </button>
+                    </div>
+                    <div className="dataset-problems__list">
+                        {problems.map((problem) => {
+                            const candidates = datasetFields.filter(
+                                (field) =>
+                                    !problem.dataType || field.data_type === problem.dataType,
+                            );
+                            return (
+                                <div
+                                    key={`${problem.layerIndex}-${problem.placeholderId}-${problem.index}`}
+                                    className="dataset-problems__row"
+                                >
+                                    <span className="dataset-problems__title">
+                                        {problem.title}
+                                    </span>
+                                    <span className="dataset-problems__where">
+                                        {problem.kind === 'formula'
+                                            ? `нет: ${(problem.missingRefs || []).join(', ')}`
+                                            : problem.placeholderTitle}
+                                    </span>
+                                    {problem.kind === 'formula' ? (
+                                        <span />
+                                    ) : (
+                                    <select
+                                        className="dataset-problems__select"
+                                        defaultValue=""
+                                        onChange={(event) => {
+                                            const field = candidates.find(
+                                                (item) => item.guid === event.target.value,
+                                            );
+                                            if (field) {
+                                                this.replaceProblemItem(problem, field);
+                                            }
+                                        }}
+                                    >
+                                        <option value="" disabled>
+                                            {i18n('wizard', 'label_replace_with')}
+                                        </option>
+                                        {candidates.map((field) => (
+                                            <option key={field.guid} value={field.guid}>
+                                                {field.title}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    )}
+                                    <Button
+                                        size="s"
+                                        view="outlined"
+                                        onClick={() => this.removeProblemItem(problem)}
+                                    >
+                                        {i18n('wizard', 'button_remove')}
+                                    </Button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     renderSections = () => {
         const {visualization, dlDebugMode} = this.props;
@@ -1079,6 +1385,7 @@ class SectionDataset extends React.Component<Props, State> {
                         />
                     </div>
                 )}
+                {this.state.fieldProblems ? this.renderFieldProblemsDialog() : null}
                 <FieldsContainer
                     wrapTo={this.renderDatasetItem}
                     appliedSearchPhrase={appliedSearchPhrase}
@@ -1422,6 +1729,7 @@ const mapDispatchToProps = (dispatch: Dispatch) => {
         {
             updatePreviewAndClientChartsConfig,
             setVisualizationPlaceholderItems,
+            setUpdates,
             fetchDataset,
             setCurrentDataset,
             removeDataset,
