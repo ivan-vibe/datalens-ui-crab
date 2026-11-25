@@ -939,6 +939,11 @@ class VisualizationItem extends React.Component<Props, State> {
             options: {item: target, placeholderId: placeholder?.id as PlaceholderId},
         });
 
+        // The hash used by the "Save" button is recomputed from the wizard state, so the
+        // preview must run *after* the updated items land in it; otherwise view settings
+        // (sparkline, formatting) are applied visually but the chart stays "saved".
+        this.props.actions.updatePreviewWithRerender();
+
         this.closeDialogField();
     };
 
