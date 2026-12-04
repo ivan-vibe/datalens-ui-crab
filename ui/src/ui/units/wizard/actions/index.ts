@@ -419,21 +419,6 @@ export function setVisualizationPlaceholderItems({
 
         let atLeastOneHierarchyExists = false;
 
-        // The same field dragged twice into one section produced two rows sharing one guid:
-        // editing either changed both. Keep a single occurrence per field.
-        const seenGuids = new Set<string>();
-        items = items.filter((item) => {
-            const guid = item.guid;
-            if (!guid || item.type === 'PSEUDO') {
-                return true;
-            }
-            if (seenGuids.has(guid)) {
-                return false;
-            }
-            seenGuids.add(guid);
-            return true;
-        });
-
         placeholder.items = items.map((item) => {
             if (item.data_type === DATASET_FIELD_TYPES.HIERARCHY) {
                 if (atLeastOneHierarchyExists) {
