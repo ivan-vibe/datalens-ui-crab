@@ -39,5 +39,28 @@ export const getConfigData = (state: ConfigDataState): ClientChartsConfig => {
         datasetsPartialFields: datasetsPartialFields,
     });
 
+    // Backward compatibility: old charts stored the tooltip flag as `sparklineSettings.tooltips`.
+    // The chart config also has a top-level `tooltips` array, and the config serializer expects
+    // an array there, so a boolean crashed the page with `n.map is not a function`.
+    const migrateSettings = (field: any) => {
+        const settings = field?.sparklineSettings;
+        if (settings && Object.prototype.hasOwnProperty.call(settings, 'tooltips')) {
+            if (settings.showTooltips === undefined) {
+                settings.showTooltips = Boolean(settings.tooltips);
+            }
+            delete settings.tooltips;
+        }
+    };
+    const visualizationAny = unsorteredData.visualization as any;
+    const layers = visualizationAny?.layers?.length
+        ? visualizationAny.layers
+        : [visualizationAny];
+    layers.forEach((layer: any) =>
+        (layer?.placeholders || []).forEach((placeholder: any) =>
+            (placeholder.items || []).forEach(migrateSettings),
+        ),
+    );
+    (unsorteredData.updates || []).forEach((update: any) => migrateSettings(update.field));
+
     return getSortedData(unsorteredData) as ClientChartsConfig;
 };
