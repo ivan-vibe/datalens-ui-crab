@@ -423,6 +423,7 @@ export function setVisualizationPlaceholderItems({
         // would share formatting/sparkline settings. Make the extra occurrence an independent
         // local copy (new guid, formula over the original), so each row is configurable.
         const previousItems = (placeholder.items || []) as Field[];
+        const createdCopies: Field[] = [];
         if (items.length > previousItems.length) {
             const seen = new Set<string>();
             items = items.map((item) => {
@@ -436,7 +437,7 @@ export function setVisualizationPlaceholderItems({
                 }
                 const newGuid = uuidv1();
                 const name = item.fakeTitle || item.title;
-                return {
+                const copy = {
                     ...item,
                     guid: newGuid,
                     local: true,
@@ -449,6 +450,8 @@ export function setVisualizationPlaceholderItems({
                     calc_mode: 'formula',
                     sparklineSettings: undefined,
                 } as Field;
+                createdCopies.push(copy);
+                return copy;
             });
         }
 
@@ -550,6 +553,23 @@ export function setVisualizationPlaceholderItems({
                 shapes,
             }),
         );
+
+        if (createdCopies.length) {
+            // A local copy must be declared in `updates`, otherwise data-api does not know
+            // its guid and the chart fails with `Unknown field`.
+            const updates = (getState().wizard.preview.updates || []) as Update[];
+            dispatch(
+                setUpdates({
+                    updates: [
+                        ...updates,
+                        ...createdCopies.map((field) => ({
+                            action: 'add_field',
+                            field,
+                        })),
+                    ] as Update[],
+                }),
+            );
+        }
 
         if (onDone) {
             onDone();

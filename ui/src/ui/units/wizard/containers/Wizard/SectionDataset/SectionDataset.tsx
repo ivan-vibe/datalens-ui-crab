@@ -951,6 +951,10 @@ class SectionDataset extends React.Component<Props, State> {
                     if ((item as unknown as {type?: string}).type === 'PSEUDO') {
                         return item;
                     }
+                    if (item.local && (item.quickFormula || item.formula)) {
+                        // A chart-level formula field is valid without being in the dataset.
+                        return item;
+                    }
                     if (item.local) {
                         const sourceName = normalize(
                             (item as unknown as {source?: string}).source || item.title,
@@ -961,7 +965,7 @@ class SectionDataset extends React.Component<Props, State> {
                                 placeholderId: placeholder.id,
                                 placeholderTitle: placeholder.title || placeholder.id,
                                 index,
-                                title: item.title,
+                                title: item.fakeTitle || item.originalTitle || item.title,
                                 dataType: item.data_type,
                             });
                             return item;
