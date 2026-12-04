@@ -32,6 +32,10 @@ const formatPeriod = (value?: string, pattern?: string): string => {
     if (!value) {
         return '';
     }
+    // A categorical granularity (`Тип отчета`) has plain labels, not dates: show them as is.
+    if (!/^\d{4}-\d{2}-\d{2}/.test(value)) {
+        return value;
+    }
     const [datePart, timePart = '00:00:00'] = value.split('T');
     const [year, month, day] = datePart.split('-');
     if (pattern) {
