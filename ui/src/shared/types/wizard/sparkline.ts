@@ -29,6 +29,8 @@ export interface TableSparklineSettings {
     secondaryDateGuid?: string;
     granularityTitle?: string;
     secondaryDateTitle?: string;
+    /** Show only the pivot column's period (default) instead of the whole timeline. */
+    limitToColumn?: boolean;
     totalMode?: 'none' | 'sum' | 'avg';
     maxPoints?: number;
     sortGuid?: string;

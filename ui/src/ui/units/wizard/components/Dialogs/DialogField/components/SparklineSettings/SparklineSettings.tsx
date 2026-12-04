@@ -301,6 +301,15 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                             }
                         />
                     ) : null}
+                    <DialogFieldRow
+                        title={i18n('wizard', 'sparkline_limit_to_column')}
+                        setting={
+                            <Switch
+                                checked={state.limitToColumn !== false}
+                                onUpdate={(limitToColumn) => onUpdate({limitToColumn})}
+                            />
+                        }
+                    />
                     <div style={{display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0'}}>
                         {KINDS.map((kind) => {
                             const active = state.kind === kind.id;

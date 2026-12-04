@@ -45,4 +45,5 @@ export const getDefaultSparklineSettings = (): TableSparklineSettings => ({
     colors: ['#E57BC0'],
     height: 30,
     dateGuid: undefined,
+    limitToColumn: true,
 });
