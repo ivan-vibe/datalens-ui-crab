@@ -1146,6 +1146,11 @@ class SectionDataset extends React.Component<Props, State> {
             layers.forEach((layer: any) =>
                 (layer.placeholders || []).forEach((placeholder: any) =>
                     (placeholder.items || []).forEach((item: any) => {
+                        // `Measure Names`, date axis and other pseudo fields never live in the
+                        // dataset schema; counting them produced a permanent red "1".
+                        if (item.type === 'PSEUDO') {
+                            return;
+                        }
                         const missingInDataset =
                             !item.local &&
                             item.guid &&
