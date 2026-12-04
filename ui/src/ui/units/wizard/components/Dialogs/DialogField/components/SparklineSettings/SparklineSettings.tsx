@@ -516,16 +516,25 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         setting={
                             <Select
                                 value={state.sortGuid ? [state.sortGuid] : []}
-                                options={measures.map((field) => ({
-                                    value: field.guid,
-                                    content: field.title,
-                                }))}
+                                options={[
+                                    {
+                                        value: '',
+                                        content: i18n('wizard', 'sparkline_sort_none'),
+                                    },
+                                    ...measures.map((field) => ({
+                                        value: field.guid,
+                                        content: field.title,
+                                    })),
+                                ]}
                                 placeholder={i18n('wizard', 'sparkline_sort_none')}
-                                onUpdate={(value) => onUpdate({sortGuid: value[0]})}
+                                onUpdate={(value) =>
+                                    onUpdate({sortGuid: value[0] || undefined})
+                                }
                                 width="max"
                             />
                         }
                     />
+                    {state.sortGuid ? (
                     <DialogFieldRow
                         title={i18n('wizard', 'sparkline_direction')}
                         setting={
@@ -542,6 +551,7 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                             />
                         }
                     />
+                    ) : null}
                     <DialogFieldRow
                         title={i18n('wizard', 'sparkline_colors')}
                         setting={
