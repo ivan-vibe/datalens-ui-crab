@@ -140,6 +140,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
             'height',
             'width',
             'showTooltips',
+            'showDelta',
             'wafflePoints',
             'layer1Kind',
             'layer1Color',
@@ -172,6 +173,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
     const width = Number.parseFloat(String(options.width ?? 150)) || 150;
     const height = Number.parseFloat(String(options.height ?? 30)) || 30;
     const tooltips = Boolean(options.showTooltips);
+    const showDelta = options.showDelta !== false;
     const dates = Array.isArray((cell as unknown as {dates?: string[]})?.dates)
         ? ((cell as unknown as {dates: string[]}).dates as string[])
         : [];
@@ -497,6 +499,9 @@ export const SparklineCell = (props: SparklineCellProps) => {
                                   {formatValue(points[hover.index], options.formatting)}
                               </span>
                               {(() => {
+                                  if (!showDelta) {
+                                      return null;
+                                  }
                                   const delta = deltaPercent(points, hover.index);
                                   if (delta === null) {
                                       return null;
@@ -524,6 +529,9 @@ export const SparklineCell = (props: SparklineCellProps) => {
                                       {formatValue(secondary[secondaryIndexAt(hover.index)], options.formatting)}
                                   </span>
                                   {(() => {
+                                      if (!showDelta) {
+                                          return null;
+                                      }
                                       const delta = deltaPercent(secondary, secondaryIndexAt(hover.index));
                                       if (delta === null) {
                                           return null;

@@ -427,6 +427,7 @@
   "sparkline_max_points_placeholder": "0 — unlimited",
   "sparkline_order_main_top": "Layer 1 on top",
   "sparkline_order_secondary_top": "Layer 2 on top",
+  "sparkline_show_delta": "Percent change in tooltip",
   "sparkline_sort_by": "Sort by",
   "sparkline_sort_none": "Do not sort",
   "sparkline_title": "Sparkline in cell",

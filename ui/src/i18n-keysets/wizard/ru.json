@@ -427,6 +427,7 @@
   "sparkline_max_points_placeholder": "0 — без ограничения",
   "sparkline_order_main_top": "Слой 1 сверху",
   "sparkline_order_secondary_top": "Слой 2 сверху",
+  "sparkline_show_delta": "Проценты в подсказке",
   "sparkline_sort_by": "Сортировать по",
   "sparkline_sort_none": "Не сортировать",
   "sparkline_title": "Спарклайн в ячейке",

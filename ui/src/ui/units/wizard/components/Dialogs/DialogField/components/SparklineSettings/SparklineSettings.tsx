@@ -512,6 +512,15 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                         }
                     />
                     <DialogFieldRow
+                        title={i18n('wizard', 'sparkline_show_delta')}
+                        setting={
+                            <Switch
+                                checked={state.showDelta !== false}
+                                onUpdate={(showDelta) => onUpdate({showDelta})}
+                            />
+                        }
+                    />
+                    <DialogFieldRow
                         title={i18n('wizard', 'sparkline_sort_by')}
                         setting={
                             <Select

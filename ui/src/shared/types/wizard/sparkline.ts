@@ -41,6 +41,8 @@ export interface TableSparklineSettings {
     layer2Color?: string;
     /** Native hover tooltips with the point values. */
     showTooltips?: boolean;
+    /** Percent change to the previous point in the tooltip (default true). */
+    showDelta?: boolean;
     /** Waffle: number of dots. */
     wafflePoints?: number;
 }

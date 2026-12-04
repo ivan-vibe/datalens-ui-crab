@@ -161,6 +161,7 @@ export type SparklineViewOptions = {
         unit?: string | null;
     };
     showTooltips?: boolean;
+    showDelta?: boolean;
     wafflePoints?: number;
 };
 export type NumberTableColumn = CommonTableColumn & {
