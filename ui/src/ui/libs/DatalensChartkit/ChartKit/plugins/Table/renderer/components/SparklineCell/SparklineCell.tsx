@@ -441,11 +441,13 @@ export const SparklineCell = (props: SparklineCellProps) => {
     }
 
     return (
-        <div style={{position: 'relative', width, height}}>
+        <div style={{position: 'relative', width: '100%', maxWidth: width, height, overflow: 'hidden'}}>
             <svg
-                width={width}
+                width="100%"
                 height={height}
                 viewBox={`0 0 ${width} ${height}`}
+                preserveAspectRatio="none"
+                style={{display: 'block'}}
                 role="img"
                 onMouseMove={(event) => {
                     const rect = event.currentTarget.getBoundingClientRect();
