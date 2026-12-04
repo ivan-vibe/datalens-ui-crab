@@ -156,12 +156,13 @@ export const SparklineCell = (props: SparklineCellProps) => {
         }
     }
     const points = toPoints(cell?.value);
-    // Only the combo kind has a second layer: a leftover `secondaryGuid` must not leak into
-    // bars/line tooltips (it looked like a random extra measure).
-    const secondary =
-        (options.kind ?? 'bars') === 'combo'
-            ? toPoints((cell as unknown as {secondary?: number[]})?.secondary)
-            : [];
+    // Two-layer kinds (combo overlays, stacked sums) use the second measure; any leftover
+    // `secondaryGuid` must not leak into plain bars/line tooltips.
+    const hasSecondLayer =
+        (options.kind ?? 'bars') === 'combo' || (options.kind ?? 'bars') === 'stacked';
+    const secondary = hasSecondLayer
+        ? toPoints((cell as unknown as {secondary?: number[]})?.secondary)
+        : [];
     const kind = options.kind ?? 'bars';
     const colors = options.colors?.length ? options.colors : DEFAULT_COLORS;
     const width = Number.parseFloat(String(options.width ?? 150)) || 150;
@@ -181,10 +182,12 @@ export const SparklineCell = (props: SparklineCellProps) => {
         if (!secondary.length) {
             return -1;
         }
-        if (secondary.length === points.length || !secondaryDates.length || !dates.length) {
-            return secondary[index] === undefined ? -1 : index;
+        // Prefer matching by date even when the lengths happen to be equal: the second layer
+        // may be built on another granularity and then the values are shifted.
+        if (secondaryDates.length && dates.length) {
+            return secondaryDates.indexOf(dates[index]);
         }
-        return secondaryDates.indexOf(dates[index]);
+        return secondary[index] === undefined ? -1 : index;
     };
     const [hover, setHover] = React.useState<{x: number; y: number; index: number} | null>(null);
 
@@ -310,11 +313,11 @@ export const SparklineCell = (props: SparklineCellProps) => {
     if (kind === 'combo') {
         const drawFirst = () => {
             if (secondary.length) {
-                drawLayer(secondary, options.layer2Kind ?? 'line', options.layer2Color ?? colors[1], 'l2');
+                drawLayer(secondary, options.layer2Kind ?? 'line', options.layer2Color ?? colors[1] ?? DEFAULT_COLORS[1], 'l2');
             }
         };
         const drawMain = () => {
-            drawLayer(points, options.layer1Kind ?? 'bars', options.layer1Color ?? colors[0], 'l1');
+            drawLayer(points, options.layer1Kind ?? 'bars', options.layer1Color ?? colors[0] ?? DEFAULT_COLORS[0], 'l1');
         };
         // Draw bottom first: "Слой 2 сверху" means the secondary series is painted last.
         if (options.layerOrder === 'secondary-top') {
@@ -341,7 +344,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                     width={barWidth}
                     height={Math.max(1, h1)}
                     rx={1.5}
-                    fill={options.layer1Color ?? colors[0]}
+                    fill={options.layer1Color ?? colors[0] ?? DEFAULT_COLORS[0]}
                 />,
             );
             if (secondary.length) {
@@ -353,7 +356,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
                         width={barWidth}
                         height={Math.max(1, h2)}
                         rx={1.5}
-                        fill={options.layer2Color ?? colors[1]}
+                        fill={options.layer2Color ?? colors[1] ?? DEFAULT_COLORS[1]}
                     />,
                 );
             }
