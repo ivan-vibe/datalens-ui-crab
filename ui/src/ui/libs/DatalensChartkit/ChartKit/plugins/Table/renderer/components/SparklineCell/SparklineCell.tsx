@@ -199,7 +199,8 @@ export const SparklineCell = (props: SparklineCellProps) => {
     const innerHeight = height - PAD * 2;
     const count = points.length;
     const step = count > 1 ? innerWidth / (count - 1) : innerWidth;
-    const barWidth = Math.max(2, count > 1 ? step - BAR_GAP : innerWidth / 2);
+    // Sparse periods (a few days in a month) must not turn into giant blocks: cap the bar.
+    const barWidth = Math.min(10, Math.max(2, count > 1 ? step - BAR_GAP : innerWidth / 4));
     const shapes: React.ReactNode[] = [];
 
     /** Draw one layer (bars / line / area / step / dots / lollipop) for a series. */
