@@ -52,7 +52,7 @@ import {
     updatePreviewWithRerender,
 } from 'units/wizard/actions';
 import {openHierarchyEditor} from 'units/wizard/actions/hierarchyEditor';
-import {setChartDirty, updatePreviewAndClientChartsConfig} from 'units/wizard/actions/preview';
+import {setChartDirty, setUpdates, updatePreviewAndClientChartsConfig} from 'units/wizard/actions/preview';
 import {
     setColorsConfig,
     setShapesConfig,
@@ -76,6 +76,7 @@ import {
     selectFields,
     selectMeasures,
 } from 'units/wizard/selectors/dataset';
+import {selectUpdates} from 'units/wizard/selectors/preview';
 import {selectWizardWorkbookId} from 'units/wizard/selectors/settings';
 import {
     selectColorsConfig,
@@ -945,6 +946,33 @@ class VisualizationItem extends React.Component<Props, State> {
         if (isClientSidePropertiesChanged) {
             this.props.actions.setChartDirty(true);
         }
+        // Keep the chart-level `updates` entry in sync with the item: on reload the updater
+        // merges `updates` over the placeholder item, so a stale entry silently restores
+        // previously saved formatting/sparkline settings.
+        if (this.props.updates?.some((update) => update.field.guid === target.guid)) {
+            this.props.actions.setUpdates({
+                updates: this.props.updates.map((update) =>
+                    update.field.guid === target.guid
+                        ? {
+                              ...update,
+                              field: {
+                                  ...update.field,
+                                  title: target.title,
+                                  fakeTitle: target.fakeTitle,
+                                  formatting: target.formatting,
+                                  barsSettings: target.barsSettings,
+                                  sparklineSettings: target.sparklineSettings,
+                                  backgroundSettings: target.backgroundSettings,
+                                  subTotalsSettings: target.subTotalsSettings,
+                                  hintSettings: target.hintSettings,
+                                  hideLabelMode: target.hideLabelMode,
+                                  markupType: target.markupType,
+                              },
+                          }
+                        : update,
+                ),
+            });
+        }
         this.props.actions.updatePreviewWithRerender();
 
         this.closeDialogField();
@@ -994,6 +1022,7 @@ const mapStateToProps = (state: DatalensGlobalState) => {
         extraSettings: selectExtraSettings(state),
         workbookId: selectWizardWorkbookId(state),
         qlChartType: getChartType(state),
+        updates: selectUpdates(state),
     };
 };
 
@@ -1016,6 +1045,7 @@ const mapDispatchToProps = (dispatch: Dispatch) => {
                 updatePlaceholderSettings,
                 updateVisualizationPlaceholderItems,
                 setChartDirty,
+                setUpdates,
             },
             dispatch,
         ),
