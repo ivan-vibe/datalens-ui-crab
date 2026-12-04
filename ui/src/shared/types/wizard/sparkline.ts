@@ -29,8 +29,6 @@ export interface TableSparklineSettings {
     secondaryDateGuid?: string;
     granularityTitle?: string;
     secondaryDateTitle?: string;
-    /** Show only the pivot column's period (default) instead of the whole timeline. */
-    limitToColumn?: boolean;
     totalMode?: 'none' | 'sum' | 'avg';
     maxPoints?: number;
     sortGuid?: string;
@@ -42,7 +40,7 @@ export interface TableSparklineSettings {
     layer2Kind?: string;
     layer2Color?: string;
     /** Native hover tooltips with the point values. */
-    tooltips?: boolean;
+    showTooltips?: boolean;
     /** Waffle: number of dots. */
     wafflePoints?: number;
 }

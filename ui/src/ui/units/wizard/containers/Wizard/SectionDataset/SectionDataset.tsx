@@ -1136,10 +1136,34 @@ class SectionDataset extends React.Component<Props, State> {
 
     renderSections = () => {
         const {visualization, dlDebugMode} = this.props;
-        // The badge must reflect a real check, not a guess over the cached schema: the
-        // heuristic counted local fields and pseudo items and always showed a number even
-        // when "Check fields" found nothing to fix.
-        const invalidFieldsCount = this.state.fieldProblems ? this.state.fieldProblems.length : 0;
+        const invalidFieldsCount = (() => {
+            const vis: any = visualization || {};
+            const layers: any[] = vis.layers?.length ? vis.layers : [vis];
+            const datasetGuids = new Set(
+                ((this.props.fields || []) as unknown as Field[]).map((field) => field.guid),
+            );
+            let count = 0;
+            layers.forEach((layer: any) =>
+                (layer.placeholders || []).forEach((placeholder: any) =>
+                    (placeholder.items || []).forEach((item: any) => {
+                        // `Measure Names`, date axis and other pseudo fields never live in the
+                        // dataset schema; counting them produced a permanent red "1".
+                        if (item.type === 'PSEUDO') {
+                            return;
+                        }
+                        const missingInDataset =
+                            !item.local &&
+                            item.guid &&
+                            datasetGuids.size > 0 &&
+                            !datasetGuids.has(item.guid);
+                        if (item.conflict || item.valid === false || missingInDataset) {
+                            count += 1;
+                        }
+                    }),
+                ),
+            );
+            return count;
+        })();
         let {dimensions, measures} = this.props;
 
         const {searchPhrase, appliedSearchPhrase, datasetItemsLoading} = this.state;

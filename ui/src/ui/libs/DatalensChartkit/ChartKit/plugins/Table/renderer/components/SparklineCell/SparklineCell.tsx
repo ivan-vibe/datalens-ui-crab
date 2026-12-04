@@ -135,7 +135,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
             'colors',
             'height',
             'width',
-            'tooltips',
+            'showTooltips',
             'wafflePoints',
             'layer1Kind',
             'layer1Color',
@@ -156,12 +156,17 @@ export const SparklineCell = (props: SparklineCellProps) => {
         }
     }
     const points = toPoints(cell?.value);
-    const secondary = toPoints((cell as unknown as {secondary?: number[]})?.secondary);
+    // Only the combo kind has a second layer: a leftover `secondaryGuid` must not leak into
+    // bars/line tooltips (it looked like a random extra measure).
+    const secondary =
+        (options.kind ?? 'bars') === 'combo'
+            ? toPoints((cell as unknown as {secondary?: number[]})?.secondary)
+            : [];
     const kind = options.kind ?? 'bars';
     const colors = options.colors?.length ? options.colors : DEFAULT_COLORS;
     const width = Number.parseFloat(String(options.width ?? 150)) || 150;
     const height = Number.parseFloat(String(options.height ?? 30)) || 30;
-    const tooltips = Boolean(options.tooltips);
+    const tooltips = Boolean(options.showTooltips);
     const dates = Array.isArray((cell as unknown as {dates?: string[]})?.dates)
         ? ((cell as unknown as {dates: string[]}).dates as string[])
         : [];

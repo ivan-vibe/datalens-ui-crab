@@ -423,7 +423,6 @@
   "sparkline_layer2_placeholder": "Pick a measure",
   "sparkline_layer2_type": "Layer 2: type",
   "sparkline_layer_order": "Layer order",
-  "sparkline_limit_to_column": "Column period",
   "sparkline_max_points": "Max points",
   "sparkline_max_points_placeholder": "0 — unlimited",
   "sparkline_order_main_top": "Layer 1 on top",

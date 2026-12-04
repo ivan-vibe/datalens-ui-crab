@@ -160,7 +160,7 @@ export type SparklineViewOptions = {
         postfix?: string;
         unit?: string | null;
     };
-    tooltips?: boolean;
+    showTooltips?: boolean;
     wafflePoints?: number;
 };
 export type NumberTableColumn = CommonTableColumn & {

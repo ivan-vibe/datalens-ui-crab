@@ -423,7 +423,6 @@
   "sparkline_layer2_placeholder": "Выбери меру",
   "sparkline_layer2_type": "Слой 2: тип",
   "sparkline_layer_order": "Порядок слоёв",
-  "sparkline_limit_to_column": "Период столбца",
   "sparkline_max_points": "Максимум точек",
   "sparkline_max_points_placeholder": "0 — без ограничения",
   "sparkline_order_main_top": "Слой 1 сверху",
