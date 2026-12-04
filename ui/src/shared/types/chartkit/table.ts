@@ -125,7 +125,7 @@ export type SparklineViewOptions = {
     kind?:
         | 'bars'
         | 'line'
-        | 'combo' | 'stacked'
+        | 'combo'
     | 'stacked'
         | 'heat'
         | 'bullet'
