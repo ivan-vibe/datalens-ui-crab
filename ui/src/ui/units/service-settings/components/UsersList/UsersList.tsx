@@ -42,7 +42,6 @@ import {
     selectServiceUsersListUsers,
 } from '../../store/selectors/serviceSettings';
 
-import ThemeSettings from '../ThemeSettings/ThemeSettings';
 import {UsersFilter} from './UsersFilters/UsersFilters';
 import type {BaseFiltersNames} from './constants';
 
@@ -298,7 +297,6 @@ const UsersList = () => {
                 <Text variant="subheader-3">{i18nMain('section_users')}</Text>
             )}
             <div className={b('content')}>
-                <ThemeSettings mode="user" />
                 <Flex
                     justifyContent="space-between"
                     wrap
