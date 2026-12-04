@@ -245,7 +245,10 @@ export function getDatasetUpdates(args: UpdateDatasetArgs) {
             );
 
             if (oldUpdateEntry) {
-                oldUpdateEntry.field = field;
+                // Keep the chart's client-side presentation (formatting, sparkline, bars,
+                // hints) when the server schema is refreshed; assigning `field` here wiped
+                // it and the next save persisted the defaults.
+                fieldMerge({source: oldUpdateEntry.field, target: field});
             }
         } else {
             // If there was no such field, it means it is new, and therefore local
