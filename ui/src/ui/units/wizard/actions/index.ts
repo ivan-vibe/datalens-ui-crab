@@ -419,6 +419,39 @@ export function setVisualizationPlaceholderItems({
 
         let atLeastOneHierarchyExists = false;
 
+        // A field dragged into the section a second time keeps the same guid, so both rows
+        // would share formatting/sparkline settings. Make the extra occurrence an independent
+        // local copy (new guid, formula over the original), so each row is configurable.
+        const previousItems = (placeholder.items || []) as Field[];
+        if (items.length > previousItems.length) {
+            const seen = new Set<string>();
+            items = items.map((item) => {
+                const guid = item.guid;
+                if (!guid || item.type === 'PSEUDO') {
+                    return item;
+                }
+                if (!seen.has(guid)) {
+                    seen.add(guid);
+                    return item;
+                }
+                const newGuid = uuidv1();
+                const name = item.fakeTitle || item.title;
+                return {
+                    ...item,
+                    guid: newGuid,
+                    local: true,
+                    quickFormula: true,
+                    title: `title-${newGuid}`,
+                    originalTitle: name,
+                    fakeTitle: name,
+                    source: item.source,
+                    formula: item.formula || `[${name}]`,
+                    calc_mode: 'formula',
+                    sparklineSettings: undefined,
+                } as Field;
+            });
+        }
+
         placeholder.items = items.map((item) => {
             if (item.data_type === DATASET_FIELD_TYPES.HIERARCHY) {
                 if (atLeastOneHierarchyExists) {
