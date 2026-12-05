@@ -372,7 +372,7 @@ export const SparklineCell = (props: SparklineCellProps) => {
         // change (green when it grew, red when it fell). Bars of one pair sit close together.
         const bottom = height - PAD;
         const max = Math.max(...points, ...points.map((_, index) => (index > 0 ? points[index - 1] : 0)), 1);
-        const barWidth = Math.max(1, Math.min(6, step * 0.3));
+        const barWidth = Math.max(2, step * 0.34);
         points.forEach((value, index) => {
             const previous = index > 0 ? points[index - 1] : 0;
             const groupX = PAD + index * step;
