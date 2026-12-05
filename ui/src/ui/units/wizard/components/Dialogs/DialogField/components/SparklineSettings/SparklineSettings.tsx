@@ -22,6 +22,7 @@ const KINDS: {id: SparklineKind; title: string}[] = [
     {id: 'heat', title: i18n('wizard', 'sparkline_kind_heat')},
     {id: 'bullet', title: i18n('wizard', 'sparkline_kind_bullet')},
     {id: 'deviation', title: i18n('wizard', 'sparkline_kind_deviation')},
+    {id: 'compare', title: i18n('wizard', 'sparkline_kind_compare')},
     {id: 'lollipop', title: i18n('wizard', 'sparkline_kind_lollipop')},
     {id: 'waffle', title: i18n('wizard', 'sparkline_kind_waffle')},
 ];
@@ -48,15 +49,33 @@ const LAYER_COLORS = [
     {value: '#B794F6', content: i18n('wizard', 'sparkline_color_purple')},
 ];
 
-const PALETTES: {id: string; title: string; colors: string[]}[] = [
-    {id: 'pink', title: i18n('wizard', 'sparkline_color_pink'), colors: ['#E57BC0']},
-    {id: 'blue', title: i18n('wizard', 'sparkline_color_blue'), colors: ['#4FC3F7']},
-    {id: 'green', title: i18n('wizard', 'sparkline_color_green'), colors: ['#7BD88F']},
-    {id: 'orange', title: i18n('wizard', 'sparkline_color_orange'), colors: ['#E9A13B']},
-    {id: 'violet', title: i18n('wizard', 'sparkline_color_purple'), colors: ['#B794F6']},
-    {id: 'red', title: i18n('wizard', 'sparkline_color_red'), colors: ['#F87060']},
-    {id: 'teal', title: i18n('wizard', 'sparkline_color_teal'), colors: ['#42C6A5']},
-];
+const ColorSwatches: React.FC<{value?: string; onChange: (color: string) => void}> = ({
+    value,
+    onChange,
+}) => (
+    <div style={{display: 'flex', gap: 6, alignItems: 'center'}}>
+        {LAYER_COLORS.map(({value: color, content}) => (
+            <button
+                key={color}
+                type="button"
+                title={content}
+                aria-label={content}
+                onClick={() => onChange(color)}
+                style={{
+                    width: 20,
+                    height: 20,
+                    padding: 0,
+                    borderRadius: 4,
+                    border: value === color ? '2px solid #fff' : '1px solid rgba(0,0,0,.35)',
+                    background: color,
+                    cursor: 'pointer',
+                    boxShadow: value === color ? '0 0 0 2px rgba(255,255,255,.25)' : undefined,
+                }}
+            />
+        ))}
+    </div>
+);
+
 
 const HEIGHT_OPTIONS = [
     {value: '24', content: '24 px'},
@@ -79,6 +98,24 @@ const Preview: React.FC<{kind: SparklineKind; color?: string; color2?: string}> 
     const y = (value: number) => p + (1 - value / max) * (h - p * 2);
     const coords = points.map((value, index) => `${p + index * step},${y(value)}`);
 
+    if (kind === 'compare') {
+        return (
+            <svg width={w} height={h}>
+                {points.map((value, index) => {
+                    const previous = index > 0 ? points[index - 1] : 0;
+                    const rest = p + index * step;
+                    return (
+                        <React.Fragment key={index}>
+                            <rect x={rest - 3} y={h - p - previous} width={2} height={previous}
+                                fill="#8A9097" fillOpacity={0.7} rx={1} />
+                            <rect x={rest + 1} y={h - p - value} width={2} height={value}
+                                fill={value >= previous ? '#3FB950' : '#F85149'} rx={1} />
+                        </React.Fragment>
+                    );
+                })}
+            </svg>
+        );
+    }
     if (kind === 'heat') {
         return (
             <svg width={w} height={h}>
@@ -354,11 +391,9 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                             <DialogFieldRow
                                 title={i18n('wizard', 'sparkline_layer1_color')}
                                 setting={
-                                    <Select
-                                        value={[state.layer1Color ?? '#E57BC0']}
-                                        options={LAYER_COLORS}
-                                        onUpdate={(value) => onUpdate({layer1Color: value[0]})}
-                                        width="max"
+                                    <ColorSwatches
+                                        value={state.layer1Color ?? '#E57BC0'}
+                                        onChange={(layer1Color) => onUpdate({layer1Color})}
                                     />
                                 }
                             />
@@ -440,11 +475,9 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                             <DialogFieldRow
                                 title={i18n('wizard', 'sparkline_layer2_color')}
                                 setting={
-                                    <Select
-                                        value={[state.layer2Color ?? '#4FC3F7']}
-                                        options={LAYER_COLORS}
-                                        onUpdate={(value) => onUpdate({layer2Color: value[0]})}
-                                        width="max"
+                                    <ColorSwatches
+                                        value={state.layer2Color ?? '#4FC3F7'}
+                                        onChange={(layer2Color) => onUpdate({layer2Color})}
                                     />
                                 }
                             />
@@ -564,33 +597,15 @@ export const SparklineSettings: React.FC<SparklineSettingsProps> = (props) => {
                     <DialogFieldRow
                         title={i18n('wizard', 'sparkline_colors')}
                         setting={
-                            <Select
-                                value={[
-                                    PALETTES.find(
-                                        (palette) =>
-                                            palette.colors.join(',') === state.colors.join(','),
-                                    )?.id ?? 'pink',
-                                ]}
-                                options={PALETTES.map(({id, title}) => ({value: id, content: title}))}
-                                onUpdate={(value) => {
-                                    const palette = PALETTES.find((item) => item.id === value[0]);
-                                    if (palette) {
-                                        onUpdate(
-                                            state.kind === 'combo'
-                                                ? {
-                                                      colors: palette.colors,
-                                                      layer1Color:
-                                                          palette.colors[0] ?? state.layer1Color,
-                                                      layer2Color:
-                                                          palette.colors[1] ??
-                                                          palette.colors[0] ??
-                                                          state.layer2Color,
-                                                  }
-                                                : {colors: palette.colors},
-                                        );
-                                    }
-                                }}
-                                width="max"
+                            <ColorSwatches
+                                value={state.colors?.[0] ?? '#E57BC0'}
+                                onChange={(color) =>
+                                    onUpdate(
+                                        state.kind === 'combo' || state.kind === 'stacked'
+                                            ? {colors: [color], layer1Color: color}
+                                            : {colors: [color]},
+                                    )
+                                }
                             />
                         }
                     />

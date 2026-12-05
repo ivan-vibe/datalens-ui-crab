@@ -130,6 +130,7 @@ export type SparklineViewOptions = {
         | 'heat'
         | 'bullet'
         | 'deviation'
+        | 'compare'
         | 'area'
         | 'step'
         | 'dots'

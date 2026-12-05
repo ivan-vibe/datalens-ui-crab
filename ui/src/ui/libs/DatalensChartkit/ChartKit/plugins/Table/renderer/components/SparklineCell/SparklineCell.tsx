@@ -367,19 +367,43 @@ export const SparklineCell = (props: SparklineCellProps) => {
                 );
             }
         });
+    } else if (kind === 'compare') {
+        // Two bars per period: the previous one in grey and the current one coloured by the
+        // change (green when it grew, red when it fell). Bars of one pair sit close together.
+        const bottom = height - PAD;
+        const max = Math.max(...points, ...points.map((_, index) => (index > 0 ? points[index - 1] : 0)), 1);
+        const barWidth = Math.max(1, Math.min(6, step * 0.3));
+        points.forEach((value, index) => {
+            const previous = index > 0 ? points[index - 1] : 0;
+            const groupX = PAD + index * step;
+            const hPrev = Math.max(0, (Math.max(0, previous) / max) * innerHeight);
+            const hCur = Math.max(0, (Math.max(0, value) / max) * innerHeight);
+            const xPrev = groupX - barWidth - 0.5;
+            const xCur = groupX + 0.5;
+            shapes.push(
+                <rect key={`cmp-prev-${index}`} x={xPrev} y={bottom - hPrev} width={barWidth}
+                    height={Math.max(0, hPrev)} rx={1} fill="#8A9097" fillOpacity={0.6} />,
+            );
+            shapes.push(
+                <rect key={`cmp-cur-${index}`} x={xCur} y={bottom - hCur} width={barWidth}
+                    height={Math.max(1, hCur)} rx={1}
+                    fill={value >= previous ? '#3FB950' : '#F85149'} />,
+            );
+        });
     } else if (kind === 'waffle') {
         const total = Math.max(9, Math.min(100, Number(options.wafflePoints) || 50));
         // Pick the grid shape that makes the squares as big as possible for the cell.
         const perRow = Math.max(4, Math.min(total, Math.round(Math.sqrt((total * width) / height))));
         const rows = Math.ceil(total / perRow);
         const size = Math.min((width - PAD * 2) / perRow, (height - PAD * 2) / rows) - 1;
-        const max = Math.max(...points, 0);
-        const filled = max > 0 ? Math.round((points[points.length - 1] / max) * total) : 0;
-        const months = points.length || 1;
+        const countPoints = points.length || 0;
         for (let index = 0; index < total; index += 1) {
             const row = Math.floor(index / perRow);
             const col = index % perRow;
-            const monthIndex = Math.min(months - 1, Math.floor((index / total) * months));
+            // One cube per granularity: it is lit when that point has data and is not zero.
+            const hasPoint = index < countPoints;
+            const value = hasPoint ? points[index] : 0;
+            const lit = hasPoint && Number.isFinite(value) && value !== 0;
             shapes.push(
                 <rect
                     key={`waffle-${index}`}
@@ -388,8 +412,8 @@ export const SparklineCell = (props: SparklineCellProps) => {
                     width={size}
                     height={size}
                     rx={1}
-                    fill={colors[monthIndex % colors.length]}
-                    fillOpacity={index < filled ? 1 : 0.16}
+                    fill={lit ? colors[index % colors.length] : '#5A5F66'}
+                    fillOpacity={lit ? 1 : 0.18}
                 />,
             );
         }

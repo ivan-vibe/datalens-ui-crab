@@ -10,6 +10,7 @@ export type SparklineKind =
     | 'heat'
     | 'bullet'
     | 'deviation'
+    | 'compare'
     | 'area'
     | 'step'
     | 'dots'
