@@ -116,6 +116,50 @@ const Preview: React.FC<{kind: SparklineKind; color?: string; color2?: string}> 
             </svg>
         );
     }
+    if (kind === 'stacked') {
+        return (
+            <svg width={w} height={h}>
+                {points.map((value, index) => {
+                    const half = value / 2;
+                    return (
+                        <React.Fragment key={index}>
+                            <rect x={p + index * step - 2} y={h - p - half}
+                                width={Math.max(2, step - 2)} height={half}
+                                rx={1} fill={color} fillOpacity={0.9} />
+                            <rect x={p + index * step - 2} y={h - p - value}
+                                width={Math.max(2, step - 2)} height={half}
+                                rx={1} fill={color2} fillOpacity={0.9} />
+                        </React.Fragment>
+                    );
+                })}
+            </svg>
+        );
+    }
+    if (kind === 'lollipop') {
+        return (
+            <svg width={w} height={h}>
+                <polyline points={coords.join(' ')} fill="none" stroke={color}
+                    strokeWidth={1} strokeOpacity={0.5} />
+                {points.map((value, index) => (
+                    <circle key={index} cx={p + index * step} cy={y(value)} r={2} fill={color} />
+                ))}
+            </svg>
+        );
+    }
+    if (kind === 'waffle') {
+        const cols = 7;
+        const size = 3;
+        return (
+            <svg width={w} height={h}>
+                {Array.from({length: 21}, (_, index) => (
+                    <rect key={index} x={p + (index % cols) * (size + 2)}
+                        y={p + Math.floor(index / cols) * (size + 2)}
+                        width={size} height={size} rx={0.5}
+                        fill={color} fillOpacity={index < 14 ? 1 : 0.18} />
+                ))}
+            </svg>
+        );
+    }
     if (kind === 'heat') {
         return (
             <svg width={w} height={h}>
