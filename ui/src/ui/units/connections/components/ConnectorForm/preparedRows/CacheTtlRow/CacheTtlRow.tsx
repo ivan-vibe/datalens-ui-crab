@@ -16,6 +16,7 @@ const i18n = I18n.keyset('connections.form');
 const CACHE_TTL_MIN = 0;
 const CACHE_TTL_MAX = 24 * 60 * 60;
 const CACHE_TTL_MODE = {
+    OFF: 'off',
     DEFAULT: 'default',
     CUSTOMIZABLE: 'customizable',
 };
@@ -25,7 +26,13 @@ type DispatchProps = ReturnType<typeof mapDispatchToProps>;
 type CacheTtlRowProps = DispatchState & DispatchProps & Omit<CacheTtlRowItem, 'type'>;
 
 const getInitialCacheTtlMode = (value?: string | null) => {
-    return value ? CACHE_TTL_MODE.CUSTOMIZABLE : CACHE_TTL_MODE.DEFAULT;
+    if (value === null || value === undefined) {
+        return CACHE_TTL_MODE.DEFAULT;
+    }
+    if (String(value).trim() === '0') {
+        return CACHE_TTL_MODE.OFF;
+    }
+    return CACHE_TTL_MODE.CUSTOMIZABLE;
 };
 
 const CacheTtlRowComponent = (props: CacheTtlRowProps) => {
@@ -34,7 +41,12 @@ const CacheTtlRowComponent = (props: CacheTtlRowProps) => {
     const cacheTtlMode = innerForm[InnerFieldKey.CacheTtlMode] as string;
 
     const radioButtonBeforeUpdateHandler = (nextCacheTtlMode: string) => {
-        const nextCacheTtlSec = nextCacheTtlMode === CACHE_TTL_MODE.DEFAULT ? null : '0';
+        const nextCacheTtlSec =
+            nextCacheTtlMode === CACHE_TTL_MODE.DEFAULT
+                ? null
+                : nextCacheTtlMode === CACHE_TTL_MODE.OFF
+                  ? '0'
+                  : '0';
         actions.changeForm({[name]: nextCacheTtlSec});
     };
 
@@ -58,6 +70,7 @@ const CacheTtlRowComponent = (props: CacheTtlRowProps) => {
             <RadioButton
                 name={InnerFieldKey.CacheTtlMode}
                 options={[
+                    {text: i18n('value_off'), value: CACHE_TTL_MODE.OFF},
                     {text: i18n('value_default'), value: CACHE_TTL_MODE.DEFAULT},
                     {
                         text: i18n('value_customizable-cache-ttl'),
@@ -67,6 +80,15 @@ const CacheTtlRowComponent = (props: CacheTtlRowProps) => {
                 inner={true}
                 controlProps={{disabled}}
                 beforeUpdate={radioButtonBeforeUpdateHandler}
+            />
+            <Label
+                text={
+                    cacheTtlMode === CACHE_TTL_MODE.OFF
+                        ? i18n('cache_ttl_hint_off')
+                        : cacheTtlMode === CACHE_TTL_MODE.DEFAULT
+                          ? i18n('cache_ttl_hint_default')
+                          : i18n('cache_ttl_hint_custom')
+                }
             />
             {cacheTtlMode === CACHE_TTL_MODE.CUSTOMIZABLE && (
                 <React.Fragment>
