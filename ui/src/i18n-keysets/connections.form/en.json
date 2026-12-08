@@ -27,7 +27,7 @@
   "button_upload": "Upload",
   "button_verify": "Check connection",
   "cache_ttl_hint_custom": "Query results are cached for the given time; database changes appear after it expires.",
-  "cache_ttl_hint_default": "Server default TTL (DL_QUERY_CACHE_DEFAULT_TTL_SECS). Configured on the deployment.",
+  "cache_ttl_hint_default": "Server default TTL (DL_QUERY_CACHE_DEFAULT_TTL_SECS).",
   "cache_ttl_hint_off": "Query cache is off: data is always fresh.",
   "column_created-at": "Creation date",
   "column_owner": "Owner",

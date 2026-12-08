@@ -67,6 +67,17 @@ const CacheTtlRowComponent = (props: CacheTtlRowProps) => {
     return (
         <React.Fragment>
             <Label text={labelText || i18n('field_cache-ttl-sec')} />
+            <div
+                style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    minWidth: 260,
+                    flex: 1,
+                    maxWidth: 560,
+                }}
+            >
             <RadioButton
                 name={InnerFieldKey.CacheTtlMode}
                 options={[
@@ -91,7 +102,7 @@ const CacheTtlRowComponent = (props: CacheTtlRowProps) => {
                 }
             />
             {cacheTtlMode === CACHE_TTL_MODE.CUSTOMIZABLE && (
-                <React.Fragment>
+                <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                     <Input
                         name={name}
                         width="s"
@@ -103,8 +114,9 @@ const CacheTtlRowComponent = (props: CacheTtlRowProps) => {
                         prepareValue={prepareValue}
                     />
                     <Label text={i18n('field_cache-ttl-sec_unit')} />
-                </React.Fragment>
+                </div>
             )}
+            </div>
         </React.Fragment>
     );
 };
